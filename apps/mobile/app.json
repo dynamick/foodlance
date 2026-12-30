@@ -33,6 +33,12 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "6cf78df6-0d50-488d-9496-ffc260929f75"
+      }
+    },
+    "owner": "dynamick"
   }
 }

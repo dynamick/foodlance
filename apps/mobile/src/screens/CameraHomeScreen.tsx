@@ -1,14 +1,21 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { classifyMealByTime, kcalMidpoint, summarizeMeal } from '@foodlance/budget-engine';
+import {
+  classifyMealByTime,
+  kcalMidpoint,
+  summarizeMeal,
+  type KcalRange,
+  type PlateDecision,
+} from '@foodlance/budget-engine';
 import { CameraBackground } from '../components/CameraBackground';
+import { DecisionOverlay } from '../components/DecisionOverlay';
 import { MealSheet } from '../components/MealSheet';
 import { useAppActive } from '../hooks/useAppActive';
 import { useIdleTimeout } from '../hooks/useIdleTimeout';
 import { MEAL_LABELS } from '../meals';
 import { useMealStore } from '../state/mealStore';
 import { colors, radius } from '../theme';
-import { estimatePlate } from '../vision/estimatePlate';
+import { estimatePlate, type PlateEstimate } from '../vision/estimatePlate';
 
 /** Short confirmation with an undo action ("Registrato", "Eliminato"). */
 interface Toast {
@@ -68,21 +75,34 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
 
   const showToast = (message: string, undo: () => void) => setToast({ id: ++toastSeq, message, undo });
 
+  // State 2: the estimate being decided on, shown over the camera (Figma 05).
+  const [pending, setPending] = useState<PlateEstimate | null>(null);
+  // kcal still available for this meal; 0 when the day is already over target.
+  const mealBudgetKcal = summary.progress ? Math.max(0, summary.plannedKcal - summary.eatenKcal) : 0;
+
   const onDone = async () => {
     if (busy) return;
     setBusy(true);
     try {
-      const estimate = await estimatePlate();
-      // Classify again at tap time: the screen may have been open across a slot boundary.
-      const dish = addDish({ name: estimate.name, kcal: estimate.kcal, meal: classifyMealByTime(new Date()).type });
-      const unsaved = persistence === 'memoryOnly' ? '\nNon salvato: resta solo finché l’app è aperta' : '';
-      showToast(
-        `Registrato in ${MEAL_LABELS[dish.meal].toLowerCase()} · circa ${kcalMidpoint(dish.kcal)} kcal${unsaved}`,
-        () => removeDish(dish.id),
-      );
+      setPending(await estimatePlate());
     } finally {
       setBusy(false);
     }
+  };
+
+  const cancelDecision = useCallback(() => setPending(null), []);
+
+  const confirmDecision = ({ kcal, decision }: { kcal: KcalRange; decision: PlateDecision }) => {
+    if (!pending) return;
+    const name = decision.percent < 100 ? `${pending.name} · ${decision.percent}%` : pending.name;
+    // Classify again at confirm time: the screen may have been open across a slot boundary.
+    const dish = addDish({ name, kcal, meal: classifyMealByTime(new Date()).type });
+    setPending(null);
+    const unsaved = persistence === 'memoryOnly' ? '\nNon salvato: resta solo finché l’app è aperta' : '';
+    showToast(
+      `Registrato in ${MEAL_LABELS[dish.meal].toLowerCase()} · circa ${kcalMidpoint(dish.kcal)} kcal${unsaved}`,
+      () => removeDish(dish.id),
+    );
   };
 
   const onUndo = () => {
@@ -104,18 +124,21 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
       {voiceOnly ? null : <CameraBackground isActive={cameraActive} />}
 
       <View style={styles.top}>
-        <View style={styles.chip}>
-          <Text style={styles.chipText}>
-            {voiceOnly ? 'Descrivi il piatto a voce' : idle ? 'Tocca per riattivare la fotocamera' : 'Inquadra il piatto'}
-          </Text>
-        </View>
+        {pending ? null : (
+          <View style={styles.chip}>
+            <Text style={styles.chipText}>
+              {voiceOnly ? 'Descrivi il piatto a voce' : idle ? 'Tocca per riattivare la fotocamera' : 'Inquadra il piatto'}
+            </Text>
+          </View>
+        )}
       </View>
 
       {voiceOnly ? null : (
         <View style={styles.plateGuide} pointerEvents="none" accessibilityLabel="Area di inquadratura del piatto" />
       )}
 
-      <View style={styles.bottom}>
+      {/* The decision overlay replaces the pill and the actions while it is open. */}
+      <View style={[styles.bottom, pending && styles.hidden]} pointerEvents={pending ? 'none' : 'auto'}>
         <Pressable
           style={styles.chip}
           accessibilityRole="button"
@@ -135,7 +158,7 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
           <Pressable
             style={[styles.done, busy && styles.doneBusy]}
             accessibilityRole="button"
-            accessibilityHint="Registra il piatto inquadrato nel pasto in corso"
+            accessibilityHint="Stima il piatto inquadrato e mostra la porzione consigliata"
             accessibilityState={{ busy }}
             disabled={busy}
             onPress={() => {
@@ -146,6 +169,15 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
           </Pressable>
         </View>
       </View>
+
+      {pending ? (
+        <DecisionOverlay
+          estimate={pending}
+          budgetKcal={mealBudgetKcal}
+          onConfirm={confirmDecision}
+          onCancel={cancelDecision}
+        />
+      ) : null}
 
       {sheet !== 'closed' ? (
         <MealSheet
@@ -221,6 +253,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   doneBusy: { opacity: 0.7 },
+  hidden: { opacity: 0 },
   doneText: { color: colors.white, fontSize: 17, fontWeight: '600' },
   toast: {
     position: 'absolute',

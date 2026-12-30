@@ -1,0 +1,167 @@
+import { useEffect, useMemo, useState } from 'react';
+import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
+import { adjustRange, decidePlate, type KcalRange, type PlateDecision } from '@foodlance/budget-engine';
+import { colors, radius } from '../theme';
+import type { PlateEstimate } from '../vision/estimatePlate';
+
+interface Props {
+  estimate: PlateEstimate;
+  /** kcal still available for the current meal (planned - eaten). */
+  budgetKcal: number;
+  onConfirm: (result: { kcal: KcalRange; decision: PlateDecision }) => void;
+  onCancel: () => void;
+}
+
+function headline(d: PlateDecision): string {
+  if (d.message === 'fits') return 'Il piatto rientra nel tuo budget';
+  if (d.minimal) return 'Se hai fame, una porzione piccola: circa un quarto';
+  return `Mangia il ${d.percent}% del piatto`;
+}
+
+function badge(d: PlateDecision): string {
+  if (d.message === 'fits') return 'Ci sei';
+  if (d.message === 'near') return 'Vicino al budget';
+  return 'Porzione consigliata';
+}
+
+/**
+ * State 2 of the flow (Figma 05 · Decisione): estimate range, recommended share of
+ * the plate, soft traffic light and at most one quick question, over the camera.
+ */
+export function DecisionOverlay({ estimate, budgetKcal, onConfirm, onCancel }: Props) {
+  const [answer, setAnswer] = useState<number | null>(null);
+
+  // Local recalculation on every answer, no new inference (design doc §4).
+  const plateKcal = useMemo(() => {
+    const picked = answer === null ? undefined : estimate.question?.answers[answer];
+    return picked ? adjustRange(estimate.kcal, picked.delta) : estimate.kcal;
+  }, [answer, estimate]);
+  const decision = useMemo(() => decidePlate(budgetKcal, plateKcal), [budgetKcal, plateKcal]);
+  const green = decision.light === 'green';
+
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      onCancel();
+      return true;
+    });
+    return () => sub.remove();
+  }, [onCancel]);
+
+  return (
+    <View style={styles.layer}>
+      <View style={styles.topChip}>
+        <Text style={styles.topChipText}>Ecco la tua porzione</Text>
+      </View>
+
+      <View style={styles.bottom}>
+        <View style={styles.card} accessibilityLiveRegion="polite">
+          <Text style={styles.muted}>Stima per questo piatto</Text>
+          <Text style={styles.range}>
+            {plateKcal.min}–{plateKcal.max} kcal
+          </Text>
+          <Text style={styles.headline}>{headline(decision)}</Text>
+          <View style={[styles.badge, { backgroundColor: green ? '#DDF3E6' : colors.amberLight }]}>
+            <View style={[styles.dot, { backgroundColor: green ? colors.green : colors.amber }]} />
+            <Text style={[styles.badgeText, { color: green ? colors.primary : colors.amberInk }]}>{badge(decision)}</Text>
+          </View>
+        </View>
+
+        {estimate.question ? (
+          <View style={styles.question}>
+            <Text style={styles.questionText}>{estimate.question.text}</Text>
+            <View style={styles.answers}>
+              {estimate.question.answers.map((a, i) => {
+                const selected = answer === i;
+                return (
+                  <Pressable
+                    key={a.label}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    // Tapping the selected answer again clears it (back to the default estimate).
+                    onPress={() => setAnswer(selected ? null : i)}
+                    style={[styles.answer, selected && styles.answerSelected]}
+                  >
+                    <Text style={[styles.answerText, selected && styles.answerTextSelected]}>{a.label}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        ) : null}
+
+        <Pressable
+          style={styles.primary}
+          accessibilityRole="button"
+          accessibilityHint="Registra la porzione consigliata nel pasto in corso"
+          onPress={() => onConfirm({ kcal: decision.portionKcal, decision })}
+        >
+          <Text style={styles.primaryText}>Fatto, registra</Text>
+        </Pressable>
+        <Pressable style={styles.secondary} accessibilityRole="button" hitSlop={8} onPress={onCancel}>
+          <Text style={styles.secondaryText}>Inquadra di nuovo</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  layer: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    paddingHorizontal: 24,
+    paddingTop: 64,
+    paddingBottom: 32,
+    backgroundColor: 'rgba(0,0,0,0.25)',
+  },
+  topChip: {
+    alignSelf: 'center',
+    backgroundColor: 'rgba(255,255,255,0.92)',
+    borderRadius: radius.pill,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+  },
+  topChipText: { color: colors.ink, fontSize: 15, fontWeight: '600' },
+  bottom: { marginTop: 'auto', gap: 12 },
+  card: { backgroundColor: colors.white, borderRadius: radius.card, padding: 20, gap: 6, alignItems: 'flex-start' },
+  muted: { color: colors.muted, fontSize: 14 },
+  range: { color: colors.ink, fontSize: 30, fontWeight: '700' },
+  headline: { color: colors.primary, fontSize: 20, fontWeight: '600' },
+  badge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderRadius: radius.pill,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    marginTop: 4,
+  },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  badgeText: { fontSize: 14, fontWeight: '600' },
+  question: {
+    backgroundColor: 'rgba(255,255,255,0.95)',
+    borderRadius: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    gap: 10,
+  },
+  questionText: { color: colors.ink, fontSize: 16, fontWeight: '600' },
+  answers: { flexDirection: 'row', gap: 8 },
+  answer: { borderRadius: radius.pill, paddingHorizontal: 18, paddingVertical: 8, backgroundColor: colors.line },
+  answerSelected: { backgroundColor: colors.primary },
+  answerText: { color: colors.ink, fontSize: 15, fontWeight: '600' },
+  answerTextSelected: { color: colors.white },
+  primary: {
+    height: 56,
+    borderRadius: radius.button,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  primaryText: { color: colors.white, fontSize: 17, fontWeight: '600' },
+  secondary: { alignSelf: 'center', paddingVertical: 4 },
+  secondaryText: { color: colors.white, fontSize: 15, fontWeight: '600' },
+});

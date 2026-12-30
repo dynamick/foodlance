@@ -1,5 +1,5 @@
 {
-  "name": "@porzioni/budget-engine",
+  "name": "@foodlance/budget-engine",
   "version": "0.1.0",
   "private": true,
   "description": "Deterministic budget, portion and meal-slot logic shared by the mobile app and the API.",

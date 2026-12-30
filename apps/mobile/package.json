@@ -1,9 +1,9 @@
 {
-  "name": "@porzioni/mobile",
+  "name": "@foodlance/mobile",
   "version": "0.1.0",
   "main": "index.ts",
   "dependencies": {
-    "@porzioni/budget-engine": "*",
+    "@foodlance/budget-engine": "*",
     "expo": "~58.1.5",
     "expo-status-bar": "~58.0.6",
     "react": "19.3.0",

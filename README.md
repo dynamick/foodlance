@@ -1,4 +1,6 @@
-# Porzioni
+# Foodlance
+
+_La porzione in equilibrio._
 
 App mobile AI-first per il controllo del peso e delle porzioni: un **decision engine in tempo reale prima del morso**. Si inquadra il piatto, si parla liberamente, e l'app suggerisce quanto mangiarne in base al budget del pasto, con un tono non giudicante.
 

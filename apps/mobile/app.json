@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "Porzioni",
-    "slug": "porzioni",
+    "name": "Foodlance",
+    "slug": "foodlance",
     "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",

@@ -5,7 +5,7 @@ import {
   computeMealBudget,
   recommendPortion,
   type MealType,
-} from '@porzioni/budget-engine';
+} from '@foodlance/budget-engine';
 
 interface BudgetPreviewBody {
   dailyTargetKcal: number;

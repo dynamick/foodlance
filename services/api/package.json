@@ -1,5 +1,5 @@
 {
-  "name": "@porzioni/api",
+  "name": "@foodlance/api",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -11,7 +11,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@porzioni/budget-engine": "*",
+    "@foodlance/budget-engine": "*",
     "fastify": "^5.12.10"
   },
   "devDependencies": {

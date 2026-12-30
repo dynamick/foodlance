@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { classifyMealByTime, mealProgress, type MealType } from '@porzioni/budget-engine';
+import { classifyMealByTime, mealProgress, type MealType } from '@foodlance/budget-engine';
 import { colors, radius } from '../theme';
 
 const MEAL_LABELS: Record<MealType, string> = {

@@ -8,5 +8,5 @@ export default defineConfig({
   clean: true,
   splitting: false,
   // The shared engine ships TypeScript sources, so it must be bundled into the server.
-  noExternal: ['@porzioni/budget-engine'],
+  noExternal: ['@foodlance/budget-engine'],
 });

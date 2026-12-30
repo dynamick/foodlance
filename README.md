@@ -52,3 +52,12 @@ npm test             # test (budget-engine e API)
 
 - Nessun dato di salute va nei log, nelle analytics o nei repository.
 - Le stime calorie sono indicative e non sostituiscono il parere di un professionista.
+
+## Licenza
+
+Il codice è distribuito con la licenza **Apache 2.0 con la condizione Commons Clause** (vedi [`LICENSE`](LICENSE)).
+
+- Puoi usare, studiare, modificare e ridistribuire il codice alle condizioni della Apache 2.0.
+- Non puoi **vendere** il software: non è permesso offrire a terzi, a pagamento, un prodotto o servizio il cui valore derivi interamente o in modo sostanziale dalle funzionalità di Foodlance (inclusi hosting e consulenza a pagamento legati al software).
+
+Questa combinazione non è una licenza open source secondo la definizione dell'Open Source Initiative: è una licenza *source-available*. Per usi commerciali contatta l'autore.

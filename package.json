@@ -1,5 +1,6 @@
 {
   "name": "foodlance",
+  "license": "SEE LICENSE IN LICENSE",
   "private": true,
   "description": "AI-first portion and weight control app: real-time decision engine before the first bite.",
   "workspaces": [

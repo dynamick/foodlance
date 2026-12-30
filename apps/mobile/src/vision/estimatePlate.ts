@@ -1,4 +1,5 @@
 import type { KcalRange } from '@foodlance/budget-engine';
+import type { Image } from 'react-native-nitro-image';
 
 /** One answer of a quick question, with its effect on the estimate. */
 export interface QuickAnswer {
@@ -26,9 +27,10 @@ export interface PlateEstimate {
  * plausible single-dish range and one sample question so the decision flow can be
  * tested end to end.
  *
- * TODO: replace with the on-device model (frame from VisionCamera -> dish + kcal range).
+ * TODO: replace with the on-device model (captured still -> dish + kcal range).
+ * `photo` is null in voice-only mode or when the capture failed.
  */
-export async function estimatePlate(): Promise<PlateEstimate> {
+export async function estimatePlate(photo: Image | null): Promise<PlateEstimate> {
   return {
     name: 'Pasta al pomodoro (stima di prova)',
     kcal: { min: 380, max: 460 },

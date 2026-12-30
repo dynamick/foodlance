@@ -12,6 +12,8 @@ import { DecisionOverlay } from '../components/DecisionOverlay';
 import { MealSheet } from '../components/MealSheet';
 import { useAppActive } from '../hooks/useAppActive';
 import { useIdleTimeout } from '../hooks/useIdleTimeout';
+import { usePlateCapture } from '../hooks/usePlateCapture';
+import type { Image } from 'react-native-nitro-image';
 import { MEAL_LABELS } from '../meals';
 import { useMealStore } from '../state/mealStore';
 import { colors, radius } from '../theme';
@@ -58,10 +60,21 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
   );
 
   const [sheet, setSheet] = useState<SheetState>('closed');
+  // State 2: the estimate being decided on (Figma 05) and the still it was made from.
+  const [pending, setPending] = useState<PlateEstimate | null>(null);
+  const [still, setStill] = useState<Image | null>(null);
   const appActive = useAppActive();
   const { idle, wake } = useIdleTimeout(CAMERA_IDLE_TIMEOUT_MS);
-  // The expanded sheet covers the camera entirely: no need to keep streaming.
-  const cameraActive = !voiceOnly && appActive && !idle && sheet !== 'expanded';
+  const { photoOutput, capture } = usePlateCapture();
+  // No streaming while the expanded sheet or the frozen still covers the preview.
+  const cameraActive = !voiceOnly && appActive && !idle && sheet !== 'expanded' && !pending;
+
+  // The still lives only in memory and only for the decision: free it as soon as
+  // it is replaced or the decision closes.
+  useEffect(() => {
+    if (!still) return;
+    return () => still.dispose();
+  }, [still]);
 
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<Toast | null>(null);
@@ -75,8 +88,6 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
 
   const showToast = (message: string, undo: () => void) => setToast({ id: ++toastSeq, message, undo });
 
-  // State 2: the estimate being decided on, shown over the camera (Figma 05).
-  const [pending, setPending] = useState<PlateEstimate | null>(null);
   // kcal still available for this meal; 0 when the day is already over target.
   const mealBudgetKcal = summary.progress ? Math.max(0, summary.plannedKcal - summary.eatenKcal) : 0;
 
@@ -84,20 +95,26 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
     if (busy) return;
     setBusy(true);
     try {
-      setPending(await estimatePlate());
+      // Freeze what the user aimed at, then decide on that still.
+      const photo = cameraActive ? await capture() : null;
+      setStill(photo);
+      setPending(await estimatePlate(photo));
     } finally {
       setBusy(false);
     }
   };
 
-  const cancelDecision = useCallback(() => setPending(null), []);
+  const closeDecision = useCallback(() => {
+    setPending(null);
+    setStill(null);
+  }, []);
 
   const confirmDecision = ({ kcal, decision }: { kcal: KcalRange; decision: PlateDecision }) => {
     if (!pending) return;
     const name = decision.percent < 100 ? `${pending.name} · ${decision.percent}%` : pending.name;
     // Classify again at confirm time: the screen may have been open across a slot boundary.
     const dish = addDish({ name, kcal, meal: classifyMealByTime(new Date()).type });
-    setPending(null);
+    closeDecision();
     const unsaved = persistence === 'memoryOnly' ? '\nNon salvato: resta solo finché l’app è aperta' : '';
     showToast(
       `Registrato in ${MEAL_LABELS[dish.meal].toLowerCase()} · circa ${kcalMidpoint(dish.kcal)} kcal${unsaved}`,
@@ -121,7 +138,7 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
 
   return (
     <View style={styles.screen} onTouchStart={wake}>
-      {voiceOnly ? null : <CameraBackground isActive={cameraActive} />}
+      {voiceOnly ? null : <CameraBackground isActive={cameraActive} photoOutput={photoOutput} frozen={still} />}
 
       <View style={styles.top}>
         {pending ? null : (
@@ -175,7 +192,7 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
           estimate={pending}
           budgetKcal={mealBudgetKcal}
           onConfirm={confirmDecision}
-          onCancel={cancelDecision}
+          onCancel={closeDecision}
         />
       ) : null}
 

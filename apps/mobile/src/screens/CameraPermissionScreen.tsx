@@ -6,6 +6,8 @@ interface Props {
   canRequest: boolean;
   onRequest: () => void;
   onVoiceOnly: () => void;
+  /** "Passo 3 di 3" when shown right after the onboarding. */
+  stepLabel?: string;
 }
 
 /**
@@ -13,7 +15,7 @@ interface Props {
  * after the user taps "Consenti fotocamera". When the permission was denied,
  * the only way back is the system Settings.
  */
-export function CameraPermissionScreen({ canRequest, onRequest, onVoiceOnly }: Props) {
+export function CameraPermissionScreen({ canRequest, onRequest, onVoiceOnly, stepLabel }: Props) {
   return (
     <View style={styles.screen}>
       <View style={styles.illustration}>
@@ -21,7 +23,8 @@ export function CameraPermissionScreen({ canRequest, onRequest, onVoiceOnly }: P
       </View>
 
       <View style={styles.texts}>
-        <Text style={styles.title}>Ci serve la fotocamera</Text>
+        {stepLabel ? <Text style={styles.step}>{stepLabel}</Text> : null}
+        <Text style={styles.title} accessibilityRole="header">Ci serve la fotocamera</Text>
         <Text style={styles.body}>
           {canRequest
             ? 'Serve solo per vedere il piatto. Non riprendiamo persone.'
@@ -56,6 +59,7 @@ const styles = StyleSheet.create({
   },
   illustrationText: { color: colors.muted, fontSize: 15 },
   texts: { marginTop: 32, gap: 12 },
+  step: { color: colors.muted, fontSize: 14, fontWeight: '500' },
   title: { color: colors.ink, fontSize: 28, fontWeight: '700' },
   body: { color: colors.muted, fontSize: 17, lineHeight: 22 },
   actions: { marginTop: 'auto', gap: 10 },

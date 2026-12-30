@@ -7,6 +7,10 @@ export interface Settings {
   dailyTargetKcal: number;
   /** Hide every kcal figure: only traffic light, portion and plain words (Figma 08). */
   noNumbers: boolean;
+  /** First-run screens (Figma 01/02) completed. */
+  onboardingDone: boolean;
+  /** "Accetto e continuo" on Figma 02; false after "Più tardi". */
+  privacyAccepted: boolean;
 }
 
 /** Bounds of the daily target the app accepts. Not a medical recommendation. */
@@ -14,7 +18,16 @@ export const DAILY_TARGET_MIN = 1200;
 export const DAILY_TARGET_MAX = 4000;
 export const DAILY_TARGET_STEP = 50;
 
-export const DEFAULT_SETTINGS: Settings = { dailyTargetKcal: 1800, noNumbers: false };
+export const DEFAULT_SETTINGS: Settings = {
+  dailyTargetKcal: 1800,
+  noNumbers: false,
+  onboardingDone: false,
+  privacyAccepted: false,
+};
+
+function bool(value: unknown, fallback: boolean): boolean {
+  return typeof value === 'boolean' ? value : fallback;
+}
 
 function clampTarget(value: number): number {
   const stepped = Math.round(value / DAILY_TARGET_STEP) * DAILY_TARGET_STEP;
@@ -28,12 +41,16 @@ function sanitize(raw: Record<string, unknown>): Settings {
       typeof raw.dailyTargetKcal === 'number' && Number.isFinite(raw.dailyTargetKcal)
         ? clampTarget(raw.dailyTargetKcal)
         : DEFAULT_SETTINGS.dailyTargetKcal,
-    noNumbers: typeof raw.noNumbers === 'boolean' ? raw.noNumbers : DEFAULT_SETTINGS.noNumbers,
+    noNumbers: bool(raw.noNumbers, DEFAULT_SETTINGS.noNumbers),
+    onboardingDone: bool(raw.onboardingDone, DEFAULT_SETTINGS.onboardingDone),
+    privacyAccepted: bool(raw.privacyAccepted, DEFAULT_SETTINGS.privacyAccepted),
   };
 }
 
 interface SettingsStore {
   settings: Settings;
+  /** False until stored settings were read (or failed to load). */
+  ready: boolean;
   setSetting: <K extends keyof Settings>(key: K, value: Settings[K]) => void;
   /** Back to defaults in memory (after "Cancella i miei dati"). */
   resetSettings: () => void;
@@ -43,6 +60,7 @@ const SettingsContext = createContext<SettingsStore | null>(null);
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -51,7 +69,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       .then((raw) => {
         if (!cancelled) setSettings(sanitize(raw));
       })
-      .catch(() => console.warn('[settings] load failed'));
+      .catch(() => console.warn('[settings] load failed'))
+      .finally(() => {
+        if (!cancelled) setReady(true);
+      });
     return () => {
       cancelled = true;
     };
@@ -67,7 +88,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   const resetSettings = useCallback(() => setSettings(DEFAULT_SETTINGS), []);
 
-  const value = useMemo(() => ({ settings, setSetting, resetSettings }), [settings, setSetting, resetSettings]);
+  const value = useMemo(
+    () => ({ settings, ready, setSetting, resetSettings }),
+    [settings, ready, setSetting, resetSettings],
+  );
   return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;
 }
 

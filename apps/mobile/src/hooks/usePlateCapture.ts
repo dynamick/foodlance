@@ -4,8 +4,8 @@ import { CommonResolutions, usePhotoOutput } from 'react-native-vision-camera';
 
 /**
  * Captures the framed plate as an in-memory image. Nothing is written to disk:
- * photo retention is off by default (design doc, privacy), so the caller must
- * `dispose()` the image when the decision is over.
+ * photo retention is off by default (design doc, privacy), so the caller drops
+ * its reference when the decision is over and the image is garbage collected.
  */
 export function usePlateCapture() {
   // 4:3 around 720p is plenty for display and for a future on-device model.

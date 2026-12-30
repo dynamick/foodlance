@@ -69,12 +69,10 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
   // No streaming while the expanded sheet or the frozen still covers the preview.
   const cameraActive = !voiceOnly && appActive && !idle && sheet !== 'expanded' && !pending;
 
-  // The still lives only in memory and only for the decision: free it as soon as
-  // it is replaced or the decision closes.
-  useEffect(() => {
-    if (!still) return;
-    return () => still.dispose();
-  }, [still]);
+  // The still lives only in memory and only for the decision. It is released by
+  // dropping the reference (garbage collection), not with dispose(): once passed
+  // as a prop to the native image view, React Native freezes the object in dev,
+  // and Nitro's dispose() then throws "failed to define internal native state property".
 
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<Toast | null>(null);

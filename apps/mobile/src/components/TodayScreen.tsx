@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { AccessibilityInfo, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { DayMeal, DaySummary } from '@foodlance/budget-engine';
 import { dayMealStatusText, formatTime, MEAL_LABELS, mealSlotLabel } from '../meals';
 import { colors, radius } from '../theme';
@@ -55,6 +55,22 @@ function MealRow({ m, noNumbers }: { m: DayMeal; noNumbers: boolean }) {
  * the meal sheet; the camera stays the home screen.
  */
 export function TodayScreen({ day, now, onClose, onOpenSettings, noNumbers = false }: Props) {
+  // "Apri fotocamera" sits where "Ho finito" was on the after-meal screen. On Android
+  // the release of the tap that opened this page reaches the new button too and
+  // closes the page at once. A press counts only if its touch started on this page.
+  const touchStarted = useRef(false);
+  // Screen readers activate buttons without a touch on this page: no guard for them.
+  const screenReader = useRef(false);
+  useEffect(() => {
+    void AccessibilityInfo.isScreenReaderEnabled().then((on) => {
+      screenReader.current = on;
+    });
+  }, []);
+  const ownTap = (action: () => void) => () => {
+    if (!touchStarted.current && !screenReader.current) return;
+    action();
+  };
+
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       onClose();
@@ -64,13 +80,18 @@ export function TodayScreen({ day, now, onClose, onOpenSettings, noNumbers = fal
   }, [onClose]);
 
   return (
-    <View style={styles.screen}>
+    <View
+      style={styles.screen}
+      onTouchStart={() => {
+        touchStarted.current = true;
+      }}
+    >
       <View style={styles.header}>
         <View style={styles.titleRow}>
           <Text style={styles.title} accessibilityRole="header">
             Oggi
           </Text>
-          <Pressable accessibilityRole="button" hitSlop={12} onPress={onOpenSettings}>
+          <Pressable accessibilityRole="button" hitSlop={12} onPress={ownTap(onOpenSettings)}>
             <Text style={styles.settingsLink}>Impostazioni</Text>
           </Pressable>
         </View>
@@ -88,7 +109,7 @@ export function TodayScreen({ day, now, onClose, onOpenSettings, noNumbers = fal
         <Text style={styles.note}>Le stime sono indicative e non sostituiscono il parere di un professionista.</Text>
       </ScrollView>
 
-      <Pressable style={styles.primary} accessibilityRole="button" onPress={onClose}>
+      <Pressable style={styles.primary} accessibilityRole="button" onPress={ownTap(onClose)}>
         <Text style={styles.primaryText}>Apri fotocamera</Text>
       </Pressable>
     </View>

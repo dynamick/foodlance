@@ -40,6 +40,26 @@ cd apps/mobile && npx expo run:ios --device       # iPhone collegato, richiede X
 cd apps/mobile && npx expo run:android --device   # telefono Android collegato
 ```
 
+## Build cloud con EAS
+
+La configurazione è in [`apps/mobile/eas.json`](apps/mobile/eas.json). I comandi si lanciano da `apps/mobile`.
+
+| Profilo | A cosa serve | Comando |
+|---|---|---|
+| `development` | Development build per telefono (APK su Android, ad hoc su iOS) | `npm run eas:dev:android` / `npm run eas:dev:ios` |
+| `development-simulator` | Development build per il simulatore iOS (senza camera) | `npm run eas:dev:ios-sim` |
+| `preview` | Build di prova da distribuire ai tester, senza dev client | `npm run eas:preview` |
+| `production` | Build per gli store, con numero di build incrementato in automatico | `npm run eas:production` |
+
+Prima configurazione (una volta sola):
+
+1. Crea un account su expo.dev e fai il login con `npx eas-cli@latest login`.
+2. Collega il progetto con `npx eas-cli@latest init`: crea il progetto su Expo e aggiunge il `projectId` in `app.json`.
+3. Android: alla prima build EAS può generare il keystore di firma e conservarlo sui suoi server.
+4. iOS su dispositivo: serve un account Apple Developer a pagamento e la registrazione dell'iPhone con `npx eas-cli@latest device:create`. Le credenziali Apple si inseriscono solo nel terminale, mai in file del repository.
+
+Dopo la build, installa l'app dal link o dal QR code che EAS mostra, poi avvia Metro con `npm run mobile`.
+
 ## Camera
 
 - Libreria: `react-native-vision-camera` v5 (basata su Nitro Modules).

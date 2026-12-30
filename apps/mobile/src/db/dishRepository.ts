@@ -1,0 +1,56 @@
+import type { MealType } from '@foodlance/budget-engine';
+import type { SQLiteDatabase } from 'expo-sqlite';
+import type { Dish } from '../state/mealStore';
+
+interface DishRow {
+  id: string;
+  meal: MealType;
+  name: string;
+  kcal_min: number;
+  kcal_max: number;
+  eaten_at: number;
+}
+
+function toDish(row: DishRow): Dish {
+  return {
+    id: row.id,
+    meal: row.meal,
+    name: row.name,
+    kcal: { min: row.kcal_min, max: row.kcal_max },
+    eatenAt: new Date(row.eaten_at),
+  };
+}
+
+function startOfLocalDay(date: Date): number {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+}
+
+/** Dishes eaten since local midnight, oldest first. */
+export async function loadDishesOfDay(db: SQLiteDatabase, day: Date = new Date()): Promise<Dish[]> {
+  const from = startOfLocalDay(day);
+  const to = from + 24 * 60 * 60 * 1000;
+  const rows = await db.getAllAsync<DishRow>(
+    'SELECT id, meal, name, kcal_min, kcal_max, eaten_at FROM dishes WHERE eaten_at >= ? AND eaten_at < ? ORDER BY eaten_at',
+    from,
+    to,
+  );
+  return rows.map(toDish);
+}
+
+export async function insertDish(db: SQLiteDatabase, dish: Dish): Promise<void> {
+  await db.runAsync(
+    'INSERT INTO dishes (id, meal, name, kcal_min, kcal_max, eaten_at) VALUES ($id, $meal, $name, $kcalMin, $kcalMax, $eatenAt)',
+    {
+      $id: dish.id,
+      $meal: dish.meal,
+      $name: dish.name,
+      $kcalMin: dish.kcal.min,
+      $kcalMax: dish.kcal.max,
+      $eatenAt: dish.eatenAt.getTime(),
+    },
+  );
+}
+
+export async function deleteDish(db: SQLiteDatabase, id: string): Promise<void> {
+  await db.runAsync('DELETE FROM dishes WHERE id = ?', id);
+}

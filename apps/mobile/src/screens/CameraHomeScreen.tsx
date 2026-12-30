@@ -36,7 +36,7 @@ interface Props {
  * user has interacted recently.
  */
 export function CameraHomeScreen({ voiceOnly = false }: Props) {
-  const { todayDishes, addDish, removeDish } = useMealStore();
+  const { todayDishes, persistence, addDish, removeDish } = useMealStore();
   // Recomputed on every render so the meal follows the clock (e.g. pranzo -> merenda).
   const meal = classifyMealByTime(new Date());
   const summary = summarizeMeal(todayDishes, meal.type, DAILY_TARGET_KCAL);
@@ -100,6 +100,7 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
           <View style={styles.toast} accessibilityLiveRegion="polite">
             <Text style={styles.toastText} numberOfLines={2}>
               Registrato in {MEAL_LABELS[lastAdded.meal].toLowerCase()} · circa {kcalMidpoint(lastAdded.kcal)} kcal
+              {persistence === 'memoryOnly' ? '\nNon salvato: resta solo finché l’app è aperta' : ''}
             </Text>
             <Pressable accessibilityRole="button" hitSlop={12} onPress={onUndo}>
               <Text style={styles.undoText}>Annulla</Text>

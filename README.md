@@ -67,17 +67,25 @@ Dopo la build, installa l'app dal link o dal QR code che EAS mostra, poi avvia M
 - Ciclo di vita: lo stream si ferma quando l'app va in background e dopo 30 secondi senza interazione. Un tocco lo riattiva.
 - Permessi Android dichiarati: solo `CAMERA`. `RECORD_AUDIO` e l'accesso allo storage sono bloccati finché non servono (il microfono andrà sbloccato quando si aggiunge la voce).
 
+## Dati locali
+
+- I piatti registrati sono salvati in `foodlance.db`, un database SQLite cifrato con SQLCipher (`expo-sqlite` con `useSQLCipher`).
+- La chiave è di 256 bit casuali, generata al primo avvio e conservata in Keystore (Android) o Keychain (iOS) tramite `expo-secure-store`. È leggibile solo a telefono sbloccato e non lascia mai il dispositivo.
+- Il backup automatico di Android è disattivato (`allowBackup: false`). Su iOS il file può finire nel backup, ma senza la chiave non è leggibile: in quel caso l'app lo scarta e ne crea uno nuovo.
+- Se la build non include SQLCipher l'app si rifiuta di salvare in chiaro: i piatti restano solo in memoria e la conferma lo segnala.
+- Serve una development build nuova (moduli nativi aggiunti): `npm run eas:dev:android -w @foodlance/mobile`.
+
 ## Stato attuale
 
-- `budget-engine`: implementato e testato (budget per pasto, porzione consigliata, semaforo verde/ambra, fasce orarie, avanzamento per pasto, riconciliazione Prima vs Dopo). Pesi e fasce sono ipotesi da calibrare.
-- `apps/mobile`: schermata principale con camera reale (VisionCamera), schermata di richiesta permesso, modalità solo voce, pillola del pasto e pulsanti "Parla" e "Fatto" (ancora senza azioni).
+- `budget-engine`: implementato e testato (budget per pasto, porzione consigliata, semaforo verde/ambra, fasce orarie, avanzamento per pasto, riepilogo del pasto, riconciliazione Prima vs Dopo). Pesi e fasce sono ipotesi da calibrare.
+- `apps/mobile`: schermata principale con camera reale (VisionCamera), schermata di richiesta permesso, modalità solo voce, pillola del pasto con i totali reali. "Fatto" registra il piatto nel pasto in corso (stima ancora fissa, in attesa del modello) con conferma e Annulla; i piatti sono salvati nel database cifrato. "Parla" non ha ancora azioni.
 - `services/api`: endpoint `/health`, `/v1/budget/preview`, `/v1/meals/classify`. **Nessuna autenticazione ancora**: non esporre in rete con dati reali.
 - `supabase/migrations`: schema iniziale, non ancora applicato a nessun progetto.
 
 ## Prossimi passi
 
 1. Analisi dei frame (frame output) per riconoscere il piatto e misurare la stabilità dell'inquadratura.
-2. Database locale cifrato e coda di sincronizzazione offline-first.
+2. Coda di sincronizzazione offline-first verso Supabase (il database locale cifrato c'è già).
 3. Autenticazione Supabase e verifica JWT nell'API.
 4. Modelli on-device (Core ML / LiteRT) e voce on-device: verificare le licenze prima dell'uso.
 5. Permessi runtime, consensi granulari e schermate di onboarding dal Figma.

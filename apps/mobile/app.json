@@ -29,6 +29,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
+      "allowBackup": false,
       "package": "it.dynamick.foodlance"
     },
     "web": {
@@ -39,6 +40,21 @@
         "projectId": "6cf78df6-0d50-488d-9496-ffc260929f75"
       }
     },
-    "owner": "dynamick"
+    "owner": "dynamick",
+    "plugins": [
+      [
+        "expo-sqlite",
+        {
+          "useSQLCipher": true
+        }
+      ],
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false,
+          "configureAndroidBackup": false
+        }
+      ]
+    ]
   }
 }

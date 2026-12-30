@@ -11,6 +11,8 @@ interface Props {
   /** `kcal`: recommended portion; `served`: whole plate after the quick-question answer. */
   onConfirm: (result: { kcal: KcalRange; served: KcalRange; decision: PlateDecision }) => void;
   onCancel: () => void;
+  /** Hide the kcal range (settings): advice and traffic light stay. */
+  noNumbers?: boolean;
 }
 
 function headline(d: PlateDecision): string {
@@ -29,7 +31,7 @@ function badge(d: PlateDecision): string {
  * State 2 of the flow (Figma 05 · Decisione): estimate range, recommended share of
  * the plate, soft traffic light and at most one quick question, over the camera.
  */
-export function DecisionOverlay({ estimate, budgetKcal, onConfirm, onCancel }: Props) {
+export function DecisionOverlay({ estimate, budgetKcal, onConfirm, onCancel, noNumbers = false }: Props) {
   const [answer, setAnswer] = useState<number | null>(null);
 
   // Local recalculation on every answer, no new inference (design doc §4).
@@ -56,10 +58,14 @@ export function DecisionOverlay({ estimate, budgetKcal, onConfirm, onCancel }: P
 
       <View style={styles.bottom}>
         <View style={styles.card} accessibilityLiveRegion="polite">
-          <Text style={styles.muted}>Stima per questo piatto</Text>
-          <Text style={styles.range}>
-            {plateKcal.min}–{plateKcal.max} kcal
-          </Text>
+          {noNumbers ? null : (
+            <>
+              <Text style={styles.muted}>Stima per questo piatto</Text>
+              <Text style={styles.range}>
+                {plateKcal.min}–{plateKcal.max} kcal
+              </Text>
+            </>
+          )}
           <Text style={styles.headline}>{headline(decision)}</Text>
           <View style={[styles.badge, { backgroundColor: green ? '#DDF3E6' : colors.amberLight }]}>
             <View style={[styles.dot, { backgroundColor: green ? colors.green : colors.amber }]} />

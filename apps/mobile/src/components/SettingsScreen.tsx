@@ -1,0 +1,206 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { Alert, BackHandler, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import {
+  DAILY_TARGET_MAX,
+  DAILY_TARGET_MIN,
+  DAILY_TARGET_STEP,
+  useSettings,
+} from '../state/settingsStore';
+import { colors, radius } from '../theme';
+
+interface Props {
+  onClose: () => void;
+  /** Deletes every dish, setting and the database key. */
+  onEraseData: () => Promise<void>;
+}
+
+type Open = 'goal' | 'privacy' | null;
+
+function Row({
+  label,
+  value,
+  onPress,
+  right,
+  expanded,
+  children,
+}: {
+  label: string;
+  value?: string;
+  onPress?: () => void;
+  right?: ReactNode;
+  expanded?: boolean;
+  children?: ReactNode;
+}) {
+  return (
+    <View style={styles.rowWrap}>
+      <Pressable
+        style={styles.row}
+        onPress={onPress}
+        disabled={!onPress}
+        accessibilityRole={onPress ? 'button' : undefined}
+        accessibilityState={onPress ? { expanded: !!expanded } : undefined}
+      >
+        <Text style={styles.rowLabel}>{label}</Text>
+        {right ?? <Text style={[styles.rowValue, onPress && styles.rowAction]}>{value}</Text>}
+      </Pressable>
+      {expanded ? <View style={styles.panel}>{children}</View> : null}
+    </View>
+  );
+}
+
+/**
+ * Figma 08 · Impostazioni: few, idiot-proof settings. Opened from "Oggi".
+ */
+export function SettingsScreen({ onClose, onEraseData }: Props) {
+  const { settings, setSetting } = useSettings();
+  const [open, setOpen] = useState<Open>(null);
+  const [erasing, setErasing] = useState(false);
+
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      onClose();
+      return true;
+    });
+    return () => sub.remove();
+  }, [onClose]);
+
+  const toggle = (which: Exclude<Open, null>) => setOpen((o) => (o === which ? null : which));
+  const target = settings.dailyTargetKcal;
+
+  const confirmErase = () => {
+    Alert.alert(
+      'Cancellare tutti i dati?',
+      'Verranno eliminati dal telefono tutti i pasti registrati e le impostazioni. L’operazione non si può annullare.',
+      [
+        { text: 'Annulla', style: 'cancel' },
+        {
+          text: 'Cancella tutto',
+          style: 'destructive',
+          onPress: () => {
+            setErasing(true);
+            onEraseData()
+              .then(() => Alert.alert('Dati cancellati', 'Sul telefono non resta nessun pasto registrato.'))
+              .catch(() => Alert.alert('Non è stato possibile cancellare i dati', 'Riprova tra poco.'))
+              .finally(() => setErasing(false));
+          },
+        },
+      ],
+    );
+  };
+
+  return (
+    <View style={styles.screen}>
+      <View style={styles.header}>
+        <Text style={styles.title} accessibilityRole="header">
+          Impostazioni
+        </Text>
+        <Pressable accessibilityRole="button" hitSlop={12} onPress={onClose}>
+          <Text style={styles.close}>Chiudi</Text>
+        </Pressable>
+      </View>
+
+      <ScrollView contentContainerStyle={styles.list}>
+        <Row
+          label="Obiettivo"
+          value={settings.noNumbers ? 'Modifica' : `${target} kcal al giorno`}
+          onPress={() => toggle('goal')}
+          expanded={open === 'goal'}
+        >
+          <View style={styles.stepper}>
+            <Pressable
+              style={styles.stepButton}
+              accessibilityRole="button"
+              accessibilityLabel="Diminuisci l’obiettivo"
+              disabled={target <= DAILY_TARGET_MIN}
+              onPress={() => setSetting('dailyTargetKcal', target - DAILY_TARGET_STEP)}
+            >
+              <Text style={styles.stepText}>−</Text>
+            </Pressable>
+            <Text style={styles.stepValue} accessibilityLiveRegion="polite">
+              {target} kcal
+            </Text>
+            <Pressable
+              style={styles.stepButton}
+              accessibilityRole="button"
+              accessibilityLabel="Aumenta l’obiettivo"
+              disabled={target >= DAILY_TARGET_MAX}
+              onPress={() => setSetting('dailyTargetKcal', target + DAILY_TARGET_STEP)}
+            >
+              <Text style={styles.stepText}>+</Text>
+            </Pressable>
+          </View>
+          <Text style={styles.panelText}>
+            È il totale della giornata, diviso tra i pasti. Se non sai quale valore scegliere, chiedi a un
+            professionista della nutrizione.
+          </Text>
+        </Row>
+
+        <Row
+          label="Modalità senza numeri"
+          right={
+            <Switch
+              value={settings.noNumbers}
+              onValueChange={(v) => setSetting('noNumbers', v)}
+              trackColor={{ true: colors.primary, false: colors.line }}
+              accessibilityLabel="Modalità senza numeri"
+            />
+          }
+        />
+        <Text style={styles.hint}>Nasconde le calorie: restano il semaforo, la porzione e le parole.</Text>
+
+        <Row label="Foto e privacy" value="Gestisci" onPress={() => toggle('privacy')} expanded={open === 'privacy'}>
+          <Text style={styles.panelText}>
+            Le foto non vengono mai salvate: restano in memoria solo mentre decidi la porzione o calcoli gli avanzi, poi
+            vengono scartate.
+          </Text>
+          <Text style={styles.panelText}>
+            I pasti registrati restano sul telefono, in un archivio cifrato con una chiave che non lascia il
+            dispositivo. Non vengono inviati a nessun server.
+          </Text>
+        </Row>
+
+        <Row label="Cancella i miei dati" value={erasing ? 'In corso…' : 'Apri'} onPress={erasing ? undefined : confirmErase} />
+      </ScrollView>
+
+      <Text style={styles.note}>Le stime sono indicative e non sostituiscono il parere di un professionista.</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: colors.white,
+    paddingHorizontal: 24,
+    paddingTop: 72,
+    paddingBottom: 32,
+  },
+  header: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 16 },
+  title: { color: colors.ink, fontSize: 28, fontWeight: '700' },
+  close: { color: colors.primary, fontSize: 16, fontWeight: '600' },
+  list: { paddingBottom: 24 },
+  rowWrap: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 56, gap: 12 },
+  rowLabel: { color: colors.ink, fontSize: 17, flexShrink: 1 },
+  rowValue: { color: colors.muted, fontSize: 16 },
+  rowAction: { color: colors.primary, fontWeight: '600' },
+  panel: { paddingBottom: 16, gap: 10 },
+  panelText: { color: colors.muted, fontSize: 15, lineHeight: 21 },
+  hint: { color: colors.muted, fontSize: 14, marginTop: -6, marginBottom: 4, paddingBottom: 8 },
+  stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 20 },
+  stepButton: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.button,
+    backgroundColor: colors.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepText: { color: colors.ink, fontSize: 24, fontWeight: '600' },
+  stepValue: { color: colors.ink, fontSize: 22, fontWeight: '700', minWidth: 120, textAlign: 'center' },
+  note: { color: colors.muted, fontSize: 14 },
+});

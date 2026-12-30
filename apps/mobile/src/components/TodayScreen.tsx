@@ -8,24 +8,28 @@ interface Props {
   day: DaySummary;
   now: Date;
   onClose: () => void;
+  onOpenSettings: () => void;
+  /** Hide kcal figures (settings). */
+  noNumbers?: boolean;
 }
 
 const TONE_COLOR = { muted: colors.muted, ink: colors.ink, amber: colors.amberInk } as const;
 
-function MealRow({ m }: { m: DayMeal }) {
-  const status = dayMealStatusText(m);
+function MealRow({ m, noNumbers }: { m: DayMeal; noNumbers: boolean }) {
+  const status = dayMealStatusText(m, noNumbers);
   const p = m.progress;
-  const kcal =
-    m.status === 'skipped' ? '—' : m.status === 'upcoming' && m.eatenKcal === 0 ? `— / ${m.plannedKcal} kcal` : `${m.eatenKcal} / ${m.plannedKcal} kcal`;
+  const kcal = noNumbers
+    ? ''
+    : m.status === 'skipped' ? '—' : m.status === 'upcoming' && m.eatenKcal === 0 ? `— / ${m.plannedKcal} kcal` : `${m.eatenKcal} / ${m.plannedKcal} kcal`;
 
   return (
-    <View style={styles.row} accessible accessibilityLabel={`${MEAL_LABELS[m.meal]}, ${kcal}, ${status.text}`}>
+    <View style={styles.row} accessible accessibilityLabel={[MEAL_LABELS[m.meal], kcal, status.text].filter(Boolean).join(', ')}>
       <View style={styles.rowHead}>
         <Text style={[styles.mealName, m.status === 'current' && styles.current]}>
           {MEAL_LABELS[m.meal]}
           <Text style={styles.slot}>{'  ·  '}{mealSlotLabel(m.meal)}</Text>
         </Text>
-        <Text style={styles.kcal}>{kcal}</Text>
+        {kcal ? <Text style={styles.kcal}>{kcal}</Text> : null}
       </View>
       {/* Bar on a 140% scale: fill = eaten, tick = planned (design doc §4.1). */}
       <View style={styles.bar}>
@@ -50,7 +54,7 @@ function MealRow({ m }: { m: DayMeal }) {
  * Figma 07 · Oggi: a calm view of the whole day, one bar per meal. Reached from
  * the meal sheet; the camera stays the home screen.
  */
-export function TodayScreen({ day, now, onClose }: Props) {
+export function TodayScreen({ day, now, onClose, onOpenSettings, noNumbers = false }: Props) {
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       onClose();
@@ -62,17 +66,24 @@ export function TodayScreen({ day, now, onClose }: Props) {
   return (
     <View style={styles.screen}>
       <View style={styles.header}>
-        <Text style={styles.title} accessibilityRole="header">
-          Oggi
-        </Text>
+        <View style={styles.titleRow}>
+          <Text style={styles.title} accessibilityRole="header">
+            Oggi
+          </Text>
+          <Pressable accessibilityRole="button" hitSlop={12} onPress={onOpenSettings}>
+            <Text style={styles.settingsLink}>Impostazioni</Text>
+          </Pressable>
+        </View>
         <Text style={styles.subtitle}>
-          Ora {formatTime(now)} · Ti restano circa {day.remainingKcal} kcal per oggi
+          {noNumbers
+            ? `Ora ${formatTime(now)}`
+            : `Ora ${formatTime(now)} · Ti restano circa ${day.remainingKcal} kcal per oggi`}
         </Text>
       </View>
 
       <ScrollView contentContainerStyle={styles.list}>
         {day.meals.map((m) => (
-          <MealRow key={m.meal} m={m} />
+          <MealRow key={m.meal} m={m} noNumbers={noNumbers} />
         ))}
         <Text style={styles.note}>Le stime sono indicative e non sostituiscono il parere di un professionista.</Text>
       </ScrollView>
@@ -97,7 +108,9 @@ const styles = StyleSheet.create({
     paddingBottom: 32,
   },
   header: { gap: 6, marginBottom: 24 },
+  titleRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   title: { color: colors.ink, fontSize: 28, fontWeight: '700' },
+  settingsLink: { color: colors.primary, fontSize: 16, fontWeight: '600' },
   subtitle: { color: colors.muted, fontSize: 16 },
   list: { gap: 18, paddingBottom: 24 },
   row: { gap: 6 },

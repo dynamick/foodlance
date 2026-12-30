@@ -18,13 +18,15 @@ interface Props {
   suggestedFraction?: number | null;
   onConfirm: (eaten: KcalRange) => void;
   onCancel: () => void;
+  /** Hide kcal figures (settings). */
+  noNumbers?: boolean;
 }
 
 /**
  * "After" step of the reconciliation, over the still of the leftovers:
  * eaten = served × (1 − fraction left). Manual confirmation always wins.
  */
-export function LeftoversOverlay({ served, suggestedFraction = null, onConfirm, onCancel }: Props) {
+export function LeftoversOverlay({ served, suggestedFraction = null, onConfirm, onCancel, noNumbers = false }: Props) {
   const [fraction, setFraction] = useState<number | null>(suggestedFraction);
   const eaten = fraction === null ? null : ingestedKcal(served, fraction);
 
@@ -58,7 +60,9 @@ export function LeftoversOverlay({ served, suggestedFraction = null, onConfirm, 
             })}
           </View>
           <Text style={styles.muted}>
-            {eaten
+            {noNumbers
+              ? 'Il pasto verrà aggiornato con quello che hai mangiato davvero.'
+              : eaten
               ? `Hai mangiato circa ${kcalMidpoint(eaten)} kcal, su un piatto da circa ${kcalMidpoint(served)}`
               : `Piatto servito: circa ${kcalMidpoint(served)} kcal`}
           </Text>

@@ -13,6 +13,7 @@ import { AfterMealScreen } from '../components/AfterMealScreen';
 import { DecisionOverlay } from '../components/DecisionOverlay';
 import { LeftoversOverlay } from '../components/LeftoversOverlay';
 import { MealSheet } from '../components/MealSheet';
+import { SettingsScreen } from '../components/SettingsScreen';
 import { TodayScreen } from '../components/TodayScreen';
 import { useAppActive } from '../hooks/useAppActive';
 import { useIdleTimeout } from '../hooks/useIdleTimeout';
@@ -20,6 +21,8 @@ import { usePlateCapture } from '../hooks/usePlateCapture';
 import type { Image } from 'react-native-nitro-image';
 import { MEAL_LABELS } from '../meals';
 import { useMealStore } from '../state/mealStore';
+import { useSettings } from '../state/settingsStore';
+import { eraseAllData } from '../db/database';
 import { colors, radius } from '../theme';
 import { estimatePlate, type PlateEstimate } from '../vision/estimatePlate';
 
@@ -49,9 +52,6 @@ type Flow =
 
 let toastSeq = 0;
 
-// Demo profile until onboarding sets a real daily target.
-const DAILY_TARGET_KCAL = 1800;
-
 // How long a confirmation with undo stays on screen.
 const CONFIRMATION_MS = 4_000;
 
@@ -69,18 +69,20 @@ interface Props {
  * user has interacted recently and nothing covers the live preview.
  */
 export function CameraHomeScreen({ voiceOnly = false }: Props) {
-  const { todayDishes, persistence, addDish, removeDish, restoreDish, updateDish } = useMealStore();
+  const { todayDishes, persistence, addDish, removeDish, restoreDish, updateDish, clearDishes } = useMealStore();
+  const { settings, resetSettings } = useSettings();
+  const { dailyTargetKcal, noNumbers } = settings;
   // Recomputed on every render so the meal follows the clock (e.g. pranzo -> merenda).
   const meal = classifyMealByTime(new Date());
-  const summary = summarizeMeal(todayDishes, meal.type, DAILY_TARGET_KCAL);
+  const summary = summarizeMeal(todayDishes, meal.type, dailyTargetKcal);
   const mealDishes = useMemo(
     () => todayDishes.filter((d) => d.meal === meal.type).reverse(),
     [todayDishes, meal.type],
   );
 
   const [sheet, setSheet] = useState<SheetState>('closed');
-  // Figma 07 · Oggi, opened from the meal sheet.
-  const [showDay, setShowDay] = useState(false);
+  // Full-screen pages over the camera: Figma 07 · Oggi and 08 · Impostazioni.
+  const [page, setPage] = useState<'none' | 'day' | 'settings'>('none');
   const [flow, setFlow] = useState<Flow>({ step: 'aim' });
   // The still lives only in memory and only while the decision or the leftovers
   // step is open. It is released by dropping the reference (garbage collection),
@@ -97,7 +99,7 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
   const { idle, wake } = useIdleTimeout(CAMERA_IDLE_TIMEOUT_MS);
   const { photoOutput, capture } = usePlateCapture();
   // Stream only while aiming and nothing covers the preview.
-  const cameraActive = !voiceOnly && appActive && !idle && sheet !== 'expanded' && !showDay && aiming;
+  const cameraActive = !voiceOnly && appActive && !idle && sheet !== 'expanded' && page === 'none' && aiming;
 
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<Toast | null>(null);
@@ -157,7 +159,7 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
     const before = flowDish;
     updateDish({ ...before, kcal: eaten, reconciledAt: new Date() });
     backToCamera();
-    showToast(`Aggiornato: circa ${kcalMidpoint(eaten)} kcal`, () => updateDish(before));
+    showToast(noNumbers ? 'Pasto aggiornato' : `Aggiornato: circa ${kcalMidpoint(eaten)} kcal`, () => updateDish(before));
   };
 
   const onUndo = () => {
@@ -166,12 +168,26 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
   };
 
   const closeSheet = useCallback(() => setSheet('closed'), []);
-  const closeDay = useCallback(() => setShowDay(false), []);
+  const closePage = useCallback(() => setPage('none'), []);
+  const backToDay = useCallback(() => setPage('day'), []);
+
+  // "Cancella i miei dati": wipe the encrypted database and its key, then the
+  // in-memory state, and go back to the plain camera.
+  const eraseData = useCallback(async () => {
+    await eraseAllData();
+    clearDishes();
+    resetSettings();
+    setToast(null);
+    setStill(null);
+    setFlow({ step: 'aim' });
+  }, [clearDishes, resetSettings]);
   const collapseSheet = useCallback(() => setSheet('open'), []);
 
   // With no budget left (day already over target) the pill shows only what was eaten, in amber.
   const pillLight = summary.progress ? summary.progress.light : 'amber';
-  const pillKcal = summary.progress
+  const pillKcal = noNumbers
+    ? null
+    : summary.progress
     ? `${summary.eatenKcal} / ${summary.plannedKcal} kcal`
     : `${summary.eatenKcal} kcal`;
 
@@ -217,7 +233,7 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
         >
           <View style={[styles.dot, { backgroundColor: pillLight === 'amber' ? colors.amber : colors.green }]} />
           <Text style={styles.chipText}>
-            {MEAL_LABELS[meal.type]} · {pillKcal}
+            {pillKcal ? `${MEAL_LABELS[meal.type]} · ${pillKcal}` : MEAL_LABELS[meal.type]}
           </Text>
         </Pressable>
 
@@ -249,6 +265,7 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
           estimate={flow.estimate}
           budgetKcal={mealBudgetKcal}
           onConfirm={confirmDecision}
+          noNumbers={noNumbers}
           onCancel={backToCamera}
         />
       ) : null}
@@ -259,6 +276,7 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
           // TODO: suggest the fraction from the on-device model, comparing the two stills.
           suggestedFraction={null}
           onConfirm={confirmLeftovers}
+          noNumbers={noNumbers}
           onCancel={backToCamera}
         />
       ) : null}
@@ -268,7 +286,12 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
           dish={flowDish}
           notSaved={persistence === 'memoryOnly'}
           onReopenCamera={() => setFlow({ step: 'aimLeftovers', dishId: flowDish.id })}
-          onDone={backToCamera}
+          noNumbers={noNumbers}
+          // "Ho finito" ends the meal on the day view; "Apri fotocamera" there goes back.
+          onDone={() => {
+            backToCamera();
+            setPage('day');
+          }}
           onUndo={() => {
             removeDish(flowDish.id);
             backToCamera();
@@ -288,9 +311,10 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
             removeDish(dish.id);
             showToast(`Eliminato: ${dish.name}`, () => restoreDish(dish));
           }}
+          noNumbers={noNumbers}
           onOpenDay={() => {
             setSheet('closed');
-            setShowDay(true);
+            setPage('day');
           }}
           onLeftovers={(dish) => {
             setSheet('closed');
@@ -300,13 +324,17 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
         />
       ) : null}
 
-      {showDay ? (
+      {page === 'day' ? (
         <TodayScreen
-          day={summarizeDay(todayDishes, meal.type, DAILY_TARGET_KCAL)}
+          day={summarizeDay(todayDishes, meal.type, dailyTargetKcal)}
           now={new Date()}
-          onClose={closeDay}
+          noNumbers={noNumbers}
+          onClose={closePage}
+          onOpenSettings={() => setPage('settings')}
         />
       ) : null}
+
+      {page === 'settings' ? <SettingsScreen onClose={backToDay} onEraseData={eraseData} /> : null}
 
       {/* Rendered last so it stays above every overlay. */}
       {toast ? (

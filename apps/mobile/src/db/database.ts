@@ -4,7 +4,7 @@ import { deleteDatabaseAsync, openDatabaseAsync, type SQLiteDatabase } from 'exp
 
 const DATABASE_NAME = 'foodlance.db';
 const KEY_ALIAS = 'foodlance.db.key.v1';
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
 
 /** Thrown when the app binary was built without SQLCipher: we refuse to store data in clear. */
 export class EncryptionUnavailableError extends Error {
@@ -85,6 +85,15 @@ async function migrate(db: SQLiteDatabase): Promise<void> {
         ALTER TABLE dishes ADD COLUMN reconciled_at INTEGER;
       `);
     }
+    if (version < 3) {
+      // User preferences (Figma 08). Values are JSON-encoded.
+      await db.execAsync(`
+        CREATE TABLE settings (
+          key   TEXT PRIMARY KEY NOT NULL,
+          value TEXT NOT NULL
+        );
+      `);
+    }
     await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION}`);
   });
 }
@@ -124,4 +133,23 @@ export function getDatabase(): Promise<SQLiteDatabase> {
     throw error;
   });
   return opening;
+}
+
+/**
+ * "Cancella i miei dati": closes the connection, deletes the database file and the
+ * key. Nothing logged by the user survives; the next getDatabase() starts from an
+ * empty database with a new key.
+ */
+export async function eraseAllData(): Promise<void> {
+  const current = opening;
+  opening = null;
+  if (current) {
+    const db = await current.catch(() => null);
+    await db?.closeAsync().catch(() => undefined);
+  }
+  await deleteDatabaseAsync(DATABASE_NAME).catch((error: unknown) => {
+    // A missing file is fine (nothing was ever saved); anything else must surface.
+    if (!(error instanceof Error && /not found|does not exist|no such file/i.test(error.message))) throw error;
+  });
+  await SecureStore.deleteItemAsync(KEY_ALIAS, { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY });
 }

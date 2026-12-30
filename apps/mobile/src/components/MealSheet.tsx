@@ -23,13 +23,15 @@ interface Props {
   onLeftovers: (dish: Dish) => void;
   /** Opens the whole-day view (Figma 07 · Oggi). */
   onOpenDay: () => void;
+  /** Hide every kcal figure (settings). */
+  noNumbers?: boolean;
 }
 
 /**
  * Meal panel over the camera. Collapsed (04b): meal, bar and the last dishes.
  * Expanded (04c): every dish of the meal, removable, with the meal total.
  */
-export function MealSheet({ summary, dishes, expanded, onExpand, onCollapse, onClose, onDelete, onLeftovers, onOpenDay }: Props) {
+export function MealSheet({ summary, dishes, expanded, onExpand, onCollapse, onClose, onDelete, onLeftovers, onOpenDay, noNumbers = false }: Props) {
   const slide = useRef(new Animated.Value(400)).current;
   const drag = useRef(new Animated.Value(0)).current;
 
@@ -85,16 +87,16 @@ export function MealSheet({ summary, dishes, expanded, onExpand, onCollapse, onC
           <View
             style={styles.bar}
             accessibilityRole="progressbar"
-            accessibilityLabel={`${summary.eatenKcal} kcal su ${summary.plannedKcal} previste`}
+            accessibilityLabel={noNumbers ? mealStatusText(summary, true) : `${summary.eatenKcal} kcal su ${summary.plannedKcal} previste`}
           >
             <View style={[styles.barFill, { width: `${(progress?.fillRatio ?? 1) * 100}%`, backgroundColor: barColor }]} />
             {progress ? <View style={[styles.tick, { left: `${progress.plannedTickRatio * 100}%` }]} /> : null}
           </View>
           <View style={styles.titleRow}>
             <Text style={styles.body}>
-              {summary.eatenKcal} / {summary.plannedKcal} kcal
+              {noNumbers ? '' : `${summary.eatenKcal} / ${summary.plannedKcal} kcal`}
             </Text>
-            <Text style={styles.muted}>{mealStatusText(summary)}</Text>
+            <Text style={styles.muted}>{mealStatusText(summary, noNumbers)}</Text>
           </View>
         </View>
 
@@ -110,7 +112,7 @@ export function MealSheet({ summary, dishes, expanded, onExpand, onCollapse, onC
                   </Text>
                   <Text style={styles.muted}>{formatTime(dish.eatenAt)}</Text>
                 </View>
-                <Text style={styles.kcal}>{kcalMidpoint(dish.kcal)} kcal</Text>
+                {noNumbers ? null : <Text style={styles.kcal}>{kcalMidpoint(dish.kcal)} kcal</Text>}
                 {expanded && dish.served && !dish.reconciledAt ? (
                   <Pressable
                     accessibilityRole="button"

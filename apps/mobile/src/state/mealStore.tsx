@@ -33,6 +33,8 @@ interface MealStore {
   restoreDish: (dish: Dish) => void;
   /** Replaces a dish with the same id (e.g. kcal corrected after the meal). */
   updateDish: (dish: Dish) => void;
+  /** Empties the in-memory list (after "Cancella i miei dati"). */
+  clearDishes: () => void;
 }
 
 const MealStoreContext = createContext<MealStore | null>(null);
@@ -109,6 +111,8 @@ export function MealStoreProvider({ children }: { children: ReactNode }) {
   const restoreDish = useCallback((dish: Dish) => putDish(dish, 'restore'), [putDish]);
   const updateDish = useCallback((dish: Dish) => putDish(dish, 'update'), [putDish]);
 
+  const clearDishes = useCallback(() => setDishes([]), []);
+
   const value = useMemo<MealStore>(() => {
     const now = new Date();
     return {
@@ -118,8 +122,9 @@ export function MealStoreProvider({ children }: { children: ReactNode }) {
       removeDish,
       restoreDish,
       updateDish,
+      clearDishes,
     };
-  }, [dishes, persistence, addDish, removeDish, restoreDish, updateDish]);
+  }, [dishes, persistence, addDish, removeDish, restoreDish, updateDish, clearDishes]);
 
   return <MealStoreContext.Provider value={value}>{children}</MealStoreContext.Provider>;
 }

@@ -24,10 +24,16 @@ export function formatTime(date: Date): string {
   return `${date.getHours()}:${date.getMinutes().toString().padStart(2, '0')}`;
 }
 
-/** Plain, non-judgmental status line under the meal bar. */
-export function mealStatusText(summary: MealSummary): string {
+/** Plain, non-judgmental status line under the meal bar; `noNumbers` hides kcal. */
+export function mealStatusText(summary: MealSummary, noNumbers = false): string {
   const p = summary.progress;
   if (!p) return 'Hai già raggiunto il budget di oggi';
+  if (noNumbers) {
+    if (p.status === 'notStarted') return 'Nessun piatto ancora';
+    if (p.status === 'under') return 'Ancora spazio in questo pasto';
+    if (p.status === 'onPlan') return 'In linea con il previsto';
+    return 'Oltre il previsto';
+  }
   switch (p.status) {
     case 'notStarted':
       return 'Nessun piatto ancora';
@@ -45,13 +51,20 @@ export function dishCountLabel(n: number): string {
 }
 
 /** Neutral status line of a meal row in "Oggi" (design doc §4.1), always in kcal. */
-export function dayMealStatusText(m: DayMeal): { text: string; tone: 'muted' | 'ink' | 'amber' } {
+export function dayMealStatusText(
+  m: DayMeal,
+  noNumbers = false,
+): { text: string; tone: 'muted' | 'ink' | 'amber' } {
   const p = m.progress;
   const delta = p
     ? p.status === 'over'
-      ? `${p.deltaKcal} kcal sopra il previsto`
+      ? noNumbers
+        ? 'Sopra il previsto'
+        : `${p.deltaKcal} kcal sopra il previsto`
       : p.status === 'under'
-        ? `${-p.deltaKcal} kcal sotto il previsto`
+        ? noNumbers
+          ? 'Sotto il previsto'
+          : `${-p.deltaKcal} kcal sotto il previsto`
         : p.status === 'onPlan'
           ? 'In linea con il previsto'
           : null
@@ -62,12 +75,14 @@ export function dayMealStatusText(m: DayMeal): { text: string; tone: 'muted' | '
     case 'skipped':
       return { text: 'Nessun pasto registrato', tone: 'muted' };
     case 'done':
-      return { text: delta ?? `${m.eatenKcal} kcal`, tone: over ? 'amber' : 'muted' };
+      return { text: delta ?? (noNumbers ? 'Registrato' : `${m.eatenKcal} kcal`), tone: over ? 'amber' : 'muted' };
     case 'current':
       if (m.plannedKcal === 0) return { text: 'In corso · budget di oggi già raggiunto', tone: 'ink' };
-      if (m.eatenKcal === 0) return { text: `In corso · ${m.plannedKcal} kcal previsti`, tone: 'ink' };
+      if (m.eatenKcal === 0) {
+        return { text: noNumbers ? 'In corso' : `In corso · ${m.plannedKcal} kcal previsti`, tone: 'ink' };
+      }
       return { text: `In corso · ${delta ?? ''}`, tone: over ? 'amber' : 'ink' };
     case 'upcoming':
-      return { text: `Da decidere · circa ${m.plannedKcal} kcal`, tone: 'muted' };
+      return { text: noNumbers ? 'Da decidere' : `Da decidere · circa ${m.plannedKcal} kcal`, tone: 'muted' };
   }
 }

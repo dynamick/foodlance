@@ -8,6 +8,8 @@ interface Props {
   dish: Dish;
   /** True when the encrypted database is unavailable and the dish lives in memory only. */
   notSaved?: boolean;
+  /** Hide kcal figures (settings). */
+  noNumbers?: boolean;
   /** Opens the camera on the leftovers to reconcile what was actually eaten. */
   onReopenCamera: () => void;
   onDone: () => void;
@@ -19,7 +21,7 @@ interface Props {
  * summary and the way back to the camera for the leftovers. No celebration, no
  * reproach (design doc §2).
  */
-export function AfterMealScreen({ dish, notSaved = false, onReopenCamera, onDone, onUndo }: Props) {
+export function AfterMealScreen({ dish, notSaved = false, noNumbers = false, onReopenCamera, onDone, onUndo }: Props) {
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       onDone();
@@ -43,9 +45,17 @@ export function AfterMealScreen({ dish, notSaved = false, onReopenCamera, onDone
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.muted}>Stimato per questo pasto</Text>
-        <Text style={styles.kcal}>circa {kcalMidpoint(dish.kcal)} kcal</Text>
-        {dish.served ? <Text style={styles.muted}>Su un piatto da circa {kcalMidpoint(dish.served)} kcal</Text> : null}
+        {noNumbers ? (
+          <Text style={styles.muted}>La porzione è stata aggiunta al pasto.</Text>
+        ) : (
+          <>
+            <Text style={styles.muted}>Stimato per questo pasto</Text>
+            <Text style={styles.kcal}>circa {kcalMidpoint(dish.kcal)} kcal</Text>
+            {dish.served ? (
+              <Text style={styles.muted}>Su un piatto da circa {kcalMidpoint(dish.served)} kcal</Text>
+            ) : null}
+          </>
+        )}
         {notSaved ? <Text style={styles.warning}>Non salvato: resta solo finché l’app è aperta</Text> : null}
       </View>
 

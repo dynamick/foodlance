@@ -21,13 +21,15 @@ interface Props {
   onDelete: (dish: Dish) => void;
   /** Reconcile with the leftovers; offered for dishes with a served snapshot. */
   onLeftovers: (dish: Dish) => void;
+  /** Opens the whole-day view (Figma 07 · Oggi). */
+  onOpenDay: () => void;
 }
 
 /**
  * Meal panel over the camera. Collapsed (04b): meal, bar and the last dishes.
  * Expanded (04c): every dish of the meal, removable, with the meal total.
  */
-export function MealSheet({ summary, dishes, expanded, onExpand, onCollapse, onClose, onDelete, onLeftovers }: Props) {
+export function MealSheet({ summary, dishes, expanded, onExpand, onCollapse, onClose, onDelete, onLeftovers, onOpenDay }: Props) {
   const slide = useRef(new Animated.Value(400)).current;
   const drag = useRef(new Animated.Value(0)).current;
 
@@ -155,6 +157,9 @@ export function MealSheet({ summary, dishes, expanded, onExpand, onCollapse, onC
             <Text style={styles.moreText}>Modifica</Text>
           </Pressable>
         ) : null}
+        <Pressable style={styles.dayLink} accessibilityRole="button" onPress={onOpenDay}>
+          <Text style={styles.dayLinkText}>Vedi la giornata</Text>
+        </Pressable>
       </Animated.View>
     </>
   );
@@ -200,6 +205,8 @@ const styles = StyleSheet.create({
   leftoversText: { color: colors.primary, fontSize: 14, fontWeight: '600' },
   more: { alignSelf: 'center', paddingVertical: 12 },
   moreText: { color: colors.primary, fontSize: 16, fontWeight: '600' },
+  dayLink: { alignSelf: 'center', paddingVertical: 10 },
+  dayLinkText: { color: colors.muted, fontSize: 15, fontWeight: '600' },
   footer: { gap: 16, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   total: { color: colors.ink, fontSize: 18, fontWeight: '700' },
   primary: {

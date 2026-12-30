@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import {
   classifyMealByTime,
   kcalMidpoint,
+  summarizeDay,
   summarizeMeal,
   type KcalRange,
   type PlateDecision,
@@ -12,6 +13,7 @@ import { AfterMealScreen } from '../components/AfterMealScreen';
 import { DecisionOverlay } from '../components/DecisionOverlay';
 import { LeftoversOverlay } from '../components/LeftoversOverlay';
 import { MealSheet } from '../components/MealSheet';
+import { TodayScreen } from '../components/TodayScreen';
 import { useAppActive } from '../hooks/useAppActive';
 import { useIdleTimeout } from '../hooks/useIdleTimeout';
 import { usePlateCapture } from '../hooks/usePlateCapture';
@@ -77,6 +79,8 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
   );
 
   const [sheet, setSheet] = useState<SheetState>('closed');
+  // Figma 07 · Oggi, opened from the meal sheet.
+  const [showDay, setShowDay] = useState(false);
   const [flow, setFlow] = useState<Flow>({ step: 'aim' });
   // The still lives only in memory and only while the decision or the leftovers
   // step is open. It is released by dropping the reference (garbage collection),
@@ -93,7 +97,7 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
   const { idle, wake } = useIdleTimeout(CAMERA_IDLE_TIMEOUT_MS);
   const { photoOutput, capture } = usePlateCapture();
   // Stream only while aiming and nothing covers the preview.
-  const cameraActive = !voiceOnly && appActive && !idle && sheet !== 'expanded' && aiming;
+  const cameraActive = !voiceOnly && appActive && !idle && sheet !== 'expanded' && !showDay && aiming;
 
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<Toast | null>(null);
@@ -162,6 +166,7 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
   };
 
   const closeSheet = useCallback(() => setSheet('closed'), []);
+  const closeDay = useCallback(() => setShowDay(false), []);
   const collapseSheet = useCallback(() => setSheet('open'), []);
 
   // With no budget left (day already over target) the pill shows only what was eaten, in amber.
@@ -283,11 +288,23 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
             removeDish(dish.id);
             showToast(`Eliminato: ${dish.name}`, () => restoreDish(dish));
           }}
+          onOpenDay={() => {
+            setSheet('closed');
+            setShowDay(true);
+          }}
           onLeftovers={(dish) => {
             setSheet('closed');
             setStill(null);
             setFlow({ step: 'aimLeftovers', dishId: dish.id });
           }}
+        />
+      ) : null}
+
+      {showDay ? (
+        <TodayScreen
+          day={summarizeDay(todayDishes, meal.type, DAILY_TARGET_KCAL)}
+          now={new Date()}
+          onClose={closeDay}
         />
       ) : null}
 

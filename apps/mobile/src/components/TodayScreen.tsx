@@ -1,0 +1,122 @@
+import { useEffect } from 'react';
+import { BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import type { DayMeal, DaySummary } from '@foodlance/budget-engine';
+import { dayMealStatusText, formatTime, MEAL_LABELS, mealSlotLabel } from '../meals';
+import { colors, radius } from '../theme';
+
+interface Props {
+  day: DaySummary;
+  now: Date;
+  onClose: () => void;
+}
+
+const TONE_COLOR = { muted: colors.muted, ink: colors.ink, amber: colors.amberInk } as const;
+
+function MealRow({ m }: { m: DayMeal }) {
+  const status = dayMealStatusText(m);
+  const p = m.progress;
+  const kcal =
+    m.status === 'skipped' ? '—' : m.status === 'upcoming' && m.eatenKcal === 0 ? `— / ${m.plannedKcal} kcal` : `${m.eatenKcal} / ${m.plannedKcal} kcal`;
+
+  return (
+    <View style={styles.row} accessible accessibilityLabel={`${MEAL_LABELS[m.meal]}, ${kcal}, ${status.text}`}>
+      <View style={styles.rowHead}>
+        <Text style={[styles.mealName, m.status === 'current' && styles.current]}>
+          {MEAL_LABELS[m.meal]}
+          <Text style={styles.slot}>{'  ·  '}{mealSlotLabel(m.meal)}</Text>
+        </Text>
+        <Text style={styles.kcal}>{kcal}</Text>
+      </View>
+      {/* Bar on a 140% scale: fill = eaten, tick = planned (design doc §4.1). */}
+      <View style={styles.bar}>
+        {p ? (
+          <>
+            <View
+              style={[
+                styles.fill,
+                { width: `${p.fillRatio * 100}%`, backgroundColor: p.light === 'amber' ? colors.amber : colors.green },
+              ]}
+            />
+            <View style={[styles.tick, { left: `${p.plannedTickRatio * 100}%` }]} />
+          </>
+        ) : null}
+      </View>
+      <Text style={[styles.status, { color: TONE_COLOR[status.tone] }]}>{status.text}</Text>
+    </View>
+  );
+}
+
+/**
+ * Figma 07 · Oggi: a calm view of the whole day, one bar per meal. Reached from
+ * the meal sheet; the camera stays the home screen.
+ */
+export function TodayScreen({ day, now, onClose }: Props) {
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      onClose();
+      return true;
+    });
+    return () => sub.remove();
+  }, [onClose]);
+
+  return (
+    <View style={styles.screen}>
+      <View style={styles.header}>
+        <Text style={styles.title} accessibilityRole="header">
+          Oggi
+        </Text>
+        <Text style={styles.subtitle}>
+          Ora {formatTime(now)} · Ti restano circa {day.remainingKcal} kcal per oggi
+        </Text>
+      </View>
+
+      <ScrollView contentContainerStyle={styles.list}>
+        {day.meals.map((m) => (
+          <MealRow key={m.meal} m={m} />
+        ))}
+        <Text style={styles.note}>Le stime sono indicative e non sostituiscono il parere di un professionista.</Text>
+      </ScrollView>
+
+      <Pressable style={styles.primary} accessibilityRole="button" onPress={onClose}>
+        <Text style={styles.primaryText}>Apri fotocamera</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: colors.white,
+    paddingHorizontal: 24,
+    paddingTop: 72,
+    paddingBottom: 32,
+  },
+  header: { gap: 6, marginBottom: 24 },
+  title: { color: colors.ink, fontSize: 28, fontWeight: '700' },
+  subtitle: { color: colors.muted, fontSize: 16 },
+  list: { gap: 18, paddingBottom: 24 },
+  row: { gap: 6 },
+  rowHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 },
+  mealName: { color: colors.ink, fontSize: 16, fontWeight: '600', flexShrink: 1 },
+  current: { color: colors.primary },
+  slot: { color: colors.muted, fontSize: 14, fontWeight: '400' },
+  kcal: { color: colors.muted, fontSize: 14 },
+  bar: { height: 10, borderRadius: 5, backgroundColor: colors.line },
+  fill: { height: 10, borderRadius: 5 },
+  tick: { position: 'absolute', top: -4, width: 2, height: 18, marginLeft: -1, backgroundColor: colors.ink },
+  status: { fontSize: 14 },
+  note: { color: colors.muted, fontSize: 13, marginTop: 8 },
+  primary: {
+    height: 56,
+    borderRadius: radius.button,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  primaryText: { color: colors.white, fontSize: 17, fontWeight: '600' },
+});

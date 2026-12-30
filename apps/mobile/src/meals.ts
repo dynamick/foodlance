@@ -1,4 +1,4 @@
-import { DEFAULT_MEAL_SLOTS, type MealSummary, type MealType } from '@foodlance/budget-engine';
+import { DEFAULT_MEAL_SLOTS, type DayMeal, type MealSummary, type MealType } from '@foodlance/budget-engine';
 
 export const MEAL_LABELS: Record<MealType, string> = {
   colazione: 'Colazione',
@@ -42,4 +42,32 @@ export function mealStatusText(summary: MealSummary): string {
 
 export function dishCountLabel(n: number): string {
   return n === 1 ? '1 piatto' : `${n} piatti`;
+}
+
+/** Neutral status line of a meal row in "Oggi" (design doc §4.1), always in kcal. */
+export function dayMealStatusText(m: DayMeal): { text: string; tone: 'muted' | 'ink' | 'amber' } {
+  const p = m.progress;
+  const delta = p
+    ? p.status === 'over'
+      ? `${p.deltaKcal} kcal sopra il previsto`
+      : p.status === 'under'
+        ? `${-p.deltaKcal} kcal sotto il previsto`
+        : p.status === 'onPlan'
+          ? 'In linea con il previsto'
+          : null
+    : null;
+  const over = p?.status === 'over';
+
+  switch (m.status) {
+    case 'skipped':
+      return { text: 'Nessun pasto registrato', tone: 'muted' };
+    case 'done':
+      return { text: delta ?? `${m.eatenKcal} kcal`, tone: over ? 'amber' : 'muted' };
+    case 'current':
+      if (m.plannedKcal === 0) return { text: 'In corso · budget di oggi già raggiunto', tone: 'ink' };
+      if (m.eatenKcal === 0) return { text: `In corso · ${m.plannedKcal} kcal previsti`, tone: 'ink' };
+      return { text: `In corso · ${delta ?? ''}`, tone: over ? 'amber' : 'ink' };
+    case 'upcoming':
+      return { text: `Da decidere · circa ${m.plannedKcal} kcal`, tone: 'muted' };
+  }
 }

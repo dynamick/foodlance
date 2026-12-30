@@ -19,13 +19,15 @@ interface Props {
   onCollapse: () => void;
   onClose: () => void;
   onDelete: (dish: Dish) => void;
+  /** Reconcile with the leftovers; offered for dishes with a served snapshot. */
+  onLeftovers: (dish: Dish) => void;
 }
 
 /**
  * Meal panel over the camera. Collapsed (04b): meal, bar and the last dishes.
  * Expanded (04c): every dish of the meal, removable, with the meal total.
  */
-export function MealSheet({ summary, dishes, expanded, onExpand, onCollapse, onClose, onDelete }: Props) {
+export function MealSheet({ summary, dishes, expanded, onExpand, onCollapse, onClose, onDelete, onLeftovers }: Props) {
   const slide = useRef(new Animated.Value(400)).current;
   const drag = useRef(new Animated.Value(0)).current;
 
@@ -107,6 +109,17 @@ export function MealSheet({ summary, dishes, expanded, onExpand, onCollapse, onC
                   <Text style={styles.muted}>{formatTime(dish.eatenAt)}</Text>
                 </View>
                 <Text style={styles.kcal}>{kcalMidpoint(dish.kcal)} kcal</Text>
+                {expanded && dish.served && !dish.reconciledAt ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Calcola gli avanzi di ${dish.name}`}
+                    hitSlop={10}
+                    onPress={() => onLeftovers(dish)}
+                    style={styles.delete}
+                  >
+                    <Text style={styles.leftoversText}>Avanzi</Text>
+                  </Pressable>
+                ) : null}
                 {expanded ? (
                   <Pressable
                     accessibilityRole="button"
@@ -184,6 +197,7 @@ const styles = StyleSheet.create({
   kcal: { color: colors.ink, fontSize: 16, fontWeight: '600' },
   delete: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.button, backgroundColor: colors.background },
   deleteText: { color: colors.amberInk, fontSize: 14, fontWeight: '600' },
+  leftoversText: { color: colors.primary, fontSize: 14, fontWeight: '600' },
   more: { alignSelf: 'center', paddingVertical: 12 },
   moreText: { color: colors.primary, fontSize: 16, fontWeight: '600' },
   footer: { gap: 16, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },

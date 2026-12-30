@@ -8,7 +8,8 @@ interface Props {
   estimate: PlateEstimate;
   /** kcal still available for the current meal (planned - eaten). */
   budgetKcal: number;
-  onConfirm: (result: { kcal: KcalRange; decision: PlateDecision }) => void;
+  /** `kcal`: recommended portion; `served`: whole plate after the quick-question answer. */
+  onConfirm: (result: { kcal: KcalRange; served: KcalRange; decision: PlateDecision }) => void;
   onCancel: () => void;
 }
 
@@ -93,7 +94,7 @@ export function DecisionOverlay({ estimate, budgetKcal, onConfirm, onCancel }: P
           style={styles.primary}
           accessibilityRole="button"
           accessibilityHint="Registra la porzione consigliata nel pasto in corso"
-          onPress={() => onConfirm({ kcal: decision.portionKcal, decision })}
+          onPress={() => onConfirm({ kcal: decision.portionKcal, served: plateKcal, decision })}
         >
           <Text style={styles.primaryText}>Fatto, registra</Text>
         </Pressable>

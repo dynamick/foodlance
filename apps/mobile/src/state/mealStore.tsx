@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { randomUUID } from 'expo-crypto';
 import type { KcalRange, LoggedDish, MealType } from '@foodlance/budget-engine';
 import { EncryptionUnavailableError, getDatabase } from '../db/database';
-import { deleteDish, insertDish, loadDishesOfDay } from '../db/dishRepository';
+import { deleteDish, loadDishesOfDay, upsertDish } from '../db/dishRepository';
 
 export interface Dish extends LoggedDish {
   id: string;
@@ -10,6 +10,10 @@ export interface Dish extends LoggedDish {
   meal: MealType;
   kcal: KcalRange;
   eatenAt: Date;
+  /** Estimate of the whole plate served ("before" snapshot, design doc §6). */
+  served?: KcalRange;
+  /** Set once the leftovers have been accounted for ("after"). */
+  reconciledAt?: Date;
 }
 
 /**
@@ -27,6 +31,8 @@ interface MealStore {
   removeDish: (id: string) => void;
   /** Puts back a dish removed by mistake, keeping its id and time (undo). */
   restoreDish: (dish: Dish) => void;
+  /** Replaces a dish with the same id (e.g. kcal corrected after the meal). */
+  updateDish: (dish: Dish) => void;
 }
 
 const MealStoreContext = createContext<MealStore | null>(null);
@@ -78,7 +84,7 @@ export function MealStoreProvider({ children }: { children: ReactNode }) {
     setDishes((prev) => [...prev, dish]);
     // getDatabase() returns the same shared promise, so writes queued while opening still land.
     getDatabase()
-      .then((db) => insertDish(db, dish))
+      .then((db) => upsertDish(db, dish))
       .catch((error: unknown) => warnStorage('insert', error));
     return dish;
   }, []);
@@ -90,16 +96,18 @@ export function MealStoreProvider({ children }: { children: ReactNode }) {
       .catch((error: unknown) => warnStorage('delete', error));
   }, []);
 
-  const restoreDish = useCallback((dish: Dish) => {
+  // Insert-or-replace by id, keeping the list in time order.
+  const putDish = useCallback((dish: Dish, action: string) => {
     setDishes((prev) =>
-      prev.some((d) => d.id === dish.id)
-        ? prev
-        : [...prev, dish].sort((a, b) => a.eatenAt.getTime() - b.eatenAt.getTime()),
+      [...prev.filter((d) => d.id !== dish.id), dish].sort((a, b) => a.eatenAt.getTime() - b.eatenAt.getTime()),
     );
     getDatabase()
-      .then((db) => insertDish(db, dish))
-      .catch((error: unknown) => warnStorage('restore', error));
+      .then((db) => upsertDish(db, dish))
+      .catch((error: unknown) => warnStorage(action, error));
   }, []);
+
+  const restoreDish = useCallback((dish: Dish) => putDish(dish, 'restore'), [putDish]);
+  const updateDish = useCallback((dish: Dish) => putDish(dish, 'update'), [putDish]);
 
   const value = useMemo<MealStore>(() => {
     const now = new Date();
@@ -109,8 +117,9 @@ export function MealStoreProvider({ children }: { children: ReactNode }) {
       addDish,
       removeDish,
       restoreDish,
+      updateDish,
     };
-  }, [dishes, persistence, addDish, removeDish, restoreDish]);
+  }, [dishes, persistence, addDish, removeDish, restoreDish, updateDish]);
 
   return <MealStoreContext.Provider value={value}>{children}</MealStoreContext.Provider>;
 }

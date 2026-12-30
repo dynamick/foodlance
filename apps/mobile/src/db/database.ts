@@ -4,7 +4,7 @@ import { deleteDatabaseAsync, openDatabaseAsync, type SQLiteDatabase } from 'exp
 
 const DATABASE_NAME = 'foodlance.db';
 const KEY_ALIAS = 'foodlance.db.key.v1';
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 
 /** Thrown when the app binary was built without SQLCipher: we refuse to store data in clear. */
 export class EncryptionUnavailableError extends Error {
@@ -73,6 +73,16 @@ async function migrate(db: SQLiteDatabase): Promise<void> {
           eaten_at  INTEGER NOT NULL
         );
         CREATE INDEX dishes_eaten_at ON dishes (eaten_at);
+      `);
+    }
+    if (version < 2) {
+      // "Before" snapshot for the before/after reconciliation (design doc §6): the
+      // estimate of the whole plate served. NULL for dishes logged before v2.
+      // reconciled_at is set once the leftovers have been accounted for.
+      await db.execAsync(`
+        ALTER TABLE dishes ADD COLUMN served_min INTEGER CHECK (served_min >= 0);
+        ALTER TABLE dishes ADD COLUMN served_max INTEGER CHECK (served_max >= served_min);
+        ALTER TABLE dishes ADD COLUMN reconciled_at INTEGER;
       `);
     }
     await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION}`);

@@ -9,7 +9,12 @@ interface DishRow {
   kcal_min: number;
   kcal_max: number;
   eaten_at: number;
+  served_min: number | null;
+  served_max: number | null;
+  reconciled_at: number | null;
 }
+
+const COLUMNS = 'id, meal, name, kcal_min, kcal_max, eaten_at, served_min, served_max, reconciled_at';
 
 function toDish(row: DishRow): Dish {
   return {
@@ -18,6 +23,8 @@ function toDish(row: DishRow): Dish {
     name: row.name,
     kcal: { min: row.kcal_min, max: row.kcal_max },
     eatenAt: new Date(row.eaten_at),
+    served: row.served_min != null && row.served_max != null ? { min: row.served_min, max: row.served_max } : undefined,
+    reconciledAt: row.reconciled_at != null ? new Date(row.reconciled_at) : undefined,
   };
 }
 
@@ -30,16 +37,18 @@ export async function loadDishesOfDay(db: SQLiteDatabase, day: Date = new Date()
   const from = startOfLocalDay(day);
   const to = from + 24 * 60 * 60 * 1000;
   const rows = await db.getAllAsync<DishRow>(
-    'SELECT id, meal, name, kcal_min, kcal_max, eaten_at FROM dishes WHERE eaten_at >= ? AND eaten_at < ? ORDER BY eaten_at',
+    `SELECT ${COLUMNS} FROM dishes WHERE eaten_at >= ? AND eaten_at < ? ORDER BY eaten_at`,
     from,
     to,
   );
   return rows.map(toDish);
 }
 
-export async function insertDish(db: SQLiteDatabase, dish: Dish): Promise<void> {
+/** Inserts the dish, or overwrites it when the id already exists (undo, updates). */
+export async function upsertDish(db: SQLiteDatabase, dish: Dish): Promise<void> {
   await db.runAsync(
-    'INSERT INTO dishes (id, meal, name, kcal_min, kcal_max, eaten_at) VALUES ($id, $meal, $name, $kcalMin, $kcalMax, $eatenAt)',
+    `INSERT OR REPLACE INTO dishes (${COLUMNS})
+     VALUES ($id, $meal, $name, $kcalMin, $kcalMax, $eatenAt, $servedMin, $servedMax, $reconciledAt)`,
     {
       $id: dish.id,
       $meal: dish.meal,
@@ -47,6 +56,9 @@ export async function insertDish(db: SQLiteDatabase, dish: Dish): Promise<void> 
       $kcalMin: dish.kcal.min,
       $kcalMax: dish.kcal.max,
       $eatenAt: dish.eatenAt.getTime(),
+      $servedMin: dish.served?.min ?? null,
+      $servedMax: dish.served?.max ?? null,
+      $reconciledAt: dish.reconciledAt?.getTime() ?? null,
     },
   );
 }

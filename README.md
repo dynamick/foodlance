@@ -78,7 +78,7 @@ Dopo la build, installa l'app dal link o dal QR code che EAS mostra, poi avvia M
 ## Stato attuale
 
 - `budget-engine`: implementato e testato (budget per pasto, porzione consigliata, semaforo verde/ambra, fasce orarie, avanzamento per pasto, riepilogo del pasto, riconciliazione Prima vs Dopo). Pesi e fasce sono ipotesi da calibrare.
-- `apps/mobile`: schermata principale con camera reale (VisionCamera), schermata di richiesta permesso, modalità solo voce, pillola del pasto con i totali reali. "Fatto" registra il piatto nel pasto in corso (stima ancora fissa, in attesa del modello) con conferma e Annulla; i piatti sono salvati nel database cifrato. "Parla" non ha ancora azioni.
+- `apps/mobile`: schermata principale con camera reale (VisionCamera), schermata di richiesta permesso, modalità solo voce, pillola del pasto con i totali reali. "Fatto" registra il piatto nel pasto in corso (stima ancora fissa, in attesa del modello) con conferma e Annulla; i piatti sono salvati nel database cifrato. Toccando la pillola si apre il pannello del pasto (Figma 04b) con barra e ultimi piatti; "Vedi tutti" lo porta a tutta altezza (04c) con elenco completo, eliminazione con Annulla e totale. "Parla" non ha ancora azioni.
 - `services/api`: endpoint `/health`, `/v1/budget/preview`, `/v1/meals/classify`. **Nessuna autenticazione ancora**: non esporre in rete con dati reali.
 - `supabase/migrations`: schema iniziale, non ancora applicato a nessun progetto.
 

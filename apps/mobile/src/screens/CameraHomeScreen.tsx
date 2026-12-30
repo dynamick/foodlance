@@ -1,20 +1,25 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { classifyMealByTime, kcalMidpoint, summarizeMeal, type MealType } from '@foodlance/budget-engine';
+import { classifyMealByTime, kcalMidpoint, summarizeMeal } from '@foodlance/budget-engine';
 import { CameraBackground } from '../components/CameraBackground';
+import { MealSheet } from '../components/MealSheet';
 import { useAppActive } from '../hooks/useAppActive';
 import { useIdleTimeout } from '../hooks/useIdleTimeout';
-import { useMealStore, type Dish } from '../state/mealStore';
+import { MEAL_LABELS } from '../meals';
+import { useMealStore } from '../state/mealStore';
 import { colors, radius } from '../theme';
 import { estimatePlate } from '../vision/estimatePlate';
 
-const MEAL_LABELS: Record<MealType, string> = {
-  colazione: 'Colazione',
-  spuntino: 'Spuntino',
-  pranzo: 'Pranzo',
-  merenda: 'Merenda',
-  cena: 'Cena',
-};
+/** Short confirmation with an undo action ("Registrato", "Eliminato"). */
+interface Toast {
+  id: number;
+  message: string;
+  undo: () => void;
+}
+
+type SheetState = 'closed' | 'open' | 'expanded';
+
+let toastSeq = 0;
 
 // Demo profile until onboarding sets a real daily target.
 const DAILY_TARGET_KCAL = 1800;
@@ -36,23 +41,32 @@ interface Props {
  * user has interacted recently.
  */
 export function CameraHomeScreen({ voiceOnly = false }: Props) {
-  const { todayDishes, persistence, addDish, removeDish } = useMealStore();
+  const { todayDishes, persistence, addDish, removeDish, restoreDish } = useMealStore();
   // Recomputed on every render so the meal follows the clock (e.g. pranzo -> merenda).
   const meal = classifyMealByTime(new Date());
   const summary = summarizeMeal(todayDishes, meal.type, DAILY_TARGET_KCAL);
+  const mealDishes = useMemo(
+    () => todayDishes.filter((d) => d.meal === meal.type).reverse(),
+    [todayDishes, meal.type],
+  );
+
+  const [sheet, setSheet] = useState<SheetState>('closed');
   const appActive = useAppActive();
   const { idle, wake } = useIdleTimeout(CAMERA_IDLE_TIMEOUT_MS);
-  const cameraActive = !voiceOnly && appActive && !idle;
+  // The expanded sheet covers the camera entirely: no need to keep streaming.
+  const cameraActive = !voiceOnly && appActive && !idle && sheet !== 'expanded';
 
   const [busy, setBusy] = useState(false);
-  const [lastAdded, setLastAdded] = useState<Dish | null>(null);
+  const [toast, setToast] = useState<Toast | null>(null);
 
-  // Hide the confirmation after a few seconds; a new dish restarts the timer.
+  // Hide the confirmation after a few seconds; a new toast restarts the timer.
   useEffect(() => {
-    if (!lastAdded) return;
-    const timer = setTimeout(() => setLastAdded(null), CONFIRMATION_MS);
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), CONFIRMATION_MS);
     return () => clearTimeout(timer);
-  }, [lastAdded]);
+  }, [toast]);
+
+  const showToast = (message: string, undo: () => void) => setToast({ id: ++toastSeq, message, undo });
 
   const onDone = async () => {
     if (busy) return;
@@ -61,17 +75,23 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
       const estimate = await estimatePlate();
       // Classify again at tap time: the screen may have been open across a slot boundary.
       const dish = addDish({ name: estimate.name, kcal: estimate.kcal, meal: classifyMealByTime(new Date()).type });
-      setLastAdded(dish);
+      const unsaved = persistence === 'memoryOnly' ? '\nNon salvato: resta solo finché l’app è aperta' : '';
+      showToast(
+        `Registrato in ${MEAL_LABELS[dish.meal].toLowerCase()} · circa ${kcalMidpoint(dish.kcal)} kcal${unsaved}`,
+        () => removeDish(dish.id),
+      );
     } finally {
       setBusy(false);
     }
   };
 
   const onUndo = () => {
-    if (!lastAdded) return;
-    removeDish(lastAdded.id);
-    setLastAdded(null);
+    toast?.undo();
+    setToast(null);
   };
+
+  const closeSheet = useCallback(() => setSheet('closed'), []);
+  const collapseSheet = useCallback(() => setSheet('open'), []);
 
   // With no budget left (day already over target) the pill shows only what was eaten, in amber.
   const pillLight = summary.progress ? summary.progress.light : 'amber';
@@ -96,25 +116,11 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
       )}
 
       <View style={styles.bottom}>
-        {lastAdded ? (
-          <View style={styles.toast} accessibilityLiveRegion="polite">
-            <Text style={styles.toastText} numberOfLines={2}>
-              Registrato in {MEAL_LABELS[lastAdded.meal].toLowerCase()} · circa {kcalMidpoint(lastAdded.kcal)} kcal
-              {persistence === 'memoryOnly' ? '\nNon salvato: resta solo finché l’app è aperta' : ''}
-            </Text>
-            <Pressable accessibilityRole="button" hitSlop={12} onPress={onUndo}>
-              <Text style={styles.undoText}>Annulla</Text>
-            </Pressable>
-          </View>
-        ) : null}
-
         <Pressable
           style={styles.chip}
           accessibilityRole="button"
           accessibilityHint="Apre il riepilogo del pasto"
-          onPress={() => {
-            // TODO: open the meal sheet (Figma state 04b).
-          }}
+          onPress={() => setSheet('open')}
         >
           <View style={[styles.dot, { backgroundColor: pillLight === 'amber' ? colors.amber : colors.green }]} />
           <Text style={styles.chipText}>
@@ -140,6 +146,33 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
           </Pressable>
         </View>
       </View>
+
+      {sheet !== 'closed' ? (
+        <MealSheet
+          summary={summary}
+          dishes={mealDishes}
+          expanded={sheet === 'expanded'}
+          onExpand={() => setSheet('expanded')}
+          onCollapse={collapseSheet}
+          onClose={closeSheet}
+          onDelete={(dish) => {
+            removeDish(dish.id);
+            showToast(`Eliminato: ${dish.name}`, () => restoreDish(dish));
+          }}
+        />
+      ) : null}
+
+      {/* Rendered last so it stays above the meal sheet. */}
+      {toast ? (
+        <View key={toast.id} style={styles.toast} accessibilityLiveRegion="polite">
+          <Text style={styles.toastText} numberOfLines={3}>
+            {toast.message}
+          </Text>
+          <Pressable accessibilityRole="button" hitSlop={12} onPress={onUndo}>
+            <Text style={styles.undoText}>Annulla</Text>
+          </Pressable>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -190,10 +223,14 @@ const styles = StyleSheet.create({
   doneBusy: { opacity: 0.7 },
   doneText: { color: colors.white, fontSize: 17, fontWeight: '600' },
   toast: {
+    position: 'absolute',
+    top: 56,
+    left: 24,
+    right: 24,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 16,
-    maxWidth: '100%',
+    elevation: 6,
     backgroundColor: colors.ink,
     borderRadius: radius.button,
     paddingHorizontal: 16,

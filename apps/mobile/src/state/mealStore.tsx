@@ -25,6 +25,8 @@ interface MealStore {
   persistence: Persistence;
   addDish: (input: Omit<Dish, 'id' | 'eatenAt'>) => Dish;
   removeDish: (id: string) => void;
+  /** Puts back a dish removed by mistake, keeping its id and time (undo). */
+  restoreDish: (dish: Dish) => void;
 }
 
 const MealStoreContext = createContext<MealStore | null>(null);
@@ -88,10 +90,27 @@ export function MealStoreProvider({ children }: { children: ReactNode }) {
       .catch((error: unknown) => warnStorage('delete', error));
   }, []);
 
+  const restoreDish = useCallback((dish: Dish) => {
+    setDishes((prev) =>
+      prev.some((d) => d.id === dish.id)
+        ? prev
+        : [...prev, dish].sort((a, b) => a.eatenAt.getTime() - b.eatenAt.getTime()),
+    );
+    getDatabase()
+      .then((db) => insertDish(db, dish))
+      .catch((error: unknown) => warnStorage('restore', error));
+  }, []);
+
   const value = useMemo<MealStore>(() => {
     const now = new Date();
-    return { todayDishes: dishes.filter((d) => isSameDay(d.eatenAt, now)), persistence, addDish, removeDish };
-  }, [dishes, persistence, addDish, removeDish]);
+    return {
+      todayDishes: dishes.filter((d) => isSameDay(d.eatenAt, now)),
+      persistence,
+      addDish,
+      removeDish,
+      restoreDish,
+    };
+  }, [dishes, persistence, addDish, removeDish, restoreDish]);
 
   return <MealStoreContext.Provider value={value}>{children}</MealStoreContext.Provider>;
 }

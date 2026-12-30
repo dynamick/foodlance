@@ -1,6 +1,9 @@
 import { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { classifyMealByTime, mealProgress, type MealType } from '@foodlance/budget-engine';
+import { CameraBackground } from '../components/CameraBackground';
+import { useAppActive } from '../hooks/useAppActive';
+import { useIdleTimeout } from '../hooks/useIdleTimeout';
 import { colors, radius } from '../theme';
 
 const MEAL_LABELS: Record<MealType, string> = {
@@ -15,24 +18,41 @@ const MEAL_LABELS: Record<MealType, string> = {
 const DEMO_EATEN_KCAL = 510;
 const DEMO_PLANNED_KCAL = 520;
 
+// Stop streaming after this long without interaction (design doc §8.2).
+const CAMERA_IDLE_TIMEOUT_MS = 30_000;
+
+interface Props {
+  /** When true the user chose voice-only mode: no camera preview at all. */
+  voiceOnly?: boolean;
+}
+
 /**
- * Home screen at steady state: full-screen camera (placeholder for now) with a single
- * floating meal pill and two actions. The real camera needs react-native-vision-camera
- * and a development build; see the README roadmap.
+ * Home screen at steady state: full-screen camera with a single floating meal pill
+ * and two actions. The camera runs only while the app is in the foreground and the
+ * user has interacted recently.
  */
-export function CameraHomeScreen() {
+export function CameraHomeScreen({ voiceOnly = false }: Props) {
   const meal = useMemo(() => classifyMealByTime(new Date()), []);
   const progress = mealProgress(DEMO_EATEN_KCAL, DEMO_PLANNED_KCAL);
+  const appActive = useAppActive();
+  const { idle, wake } = useIdleTimeout(CAMERA_IDLE_TIMEOUT_MS);
+  const cameraActive = !voiceOnly && appActive && !idle;
 
   return (
-    <View style={styles.screen}>
+    <View style={styles.screen} onTouchStart={wake}>
+      {voiceOnly ? null : <CameraBackground isActive={cameraActive} />}
+
       <View style={styles.top}>
         <View style={styles.chip}>
-          <Text style={styles.chipText}>Inquadra il piatto</Text>
+          <Text style={styles.chipText}>
+            {voiceOnly ? 'Descrivi il piatto a voce' : idle ? 'Tocca per riattivare la fotocamera' : 'Inquadra il piatto'}
+          </Text>
         </View>
       </View>
 
-      <View style={styles.plateGuide} accessibilityLabel="Area di inquadratura del piatto" />
+      {voiceOnly ? null : (
+        <View style={styles.plateGuide} pointerEvents="none" accessibilityLabel="Area di inquadratura del piatto" />
+      )}
 
       <View style={styles.bottom}>
         <Pressable

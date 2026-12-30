@@ -20,33 +20,48 @@ docs/                     Documenti di design e architettura
 
 - Node.js 22 (vedi `.nvmrc`)
 - npm 10+
-- Per l'app: Expo Go per le prime prove; una development build quando si aggiunge la camera nativa
+- Per l'app: una **development build** (Expo Go non include VisionCamera). Serve Xcode per iOS o Android Studio per Android, oppure una build cloud con EAS.
+- Per provare la camera serve un **telefono reale**: il simulatore iOS non ha fotocamera e l'app mostra "Fotocamera non disponibile".
 
 ## Comandi
 
 ```bash
 npm install          # installa tutte le dipendenze dei workspace
-npm run mobile       # avvia Metro per l'app
+npm run mobile       # avvia Metro (da usare con la development build installata)
 npm run api:dev      # avvia l'API in watch mode su http://localhost:3000
 npm run typecheck    # controllo dei tipi su tutti i workspace
 npm test             # test (budget-engine e API)
 ```
 
+Development build locale (genera `ios/` e `android/`, che non vanno committati):
+
+```bash
+cd apps/mobile && npx expo run:ios --device       # iPhone collegato, richiede Xcode
+cd apps/mobile && npx expo run:android --device   # telefono Android collegato
+```
+
+## Camera
+
+- Libreria: `react-native-vision-camera` v5 (basata su Nitro Modules).
+- Permessi: la richiesta di sistema compare solo dopo il tocco su "Consenti fotocamera". Se l'utente nega l'accesso, l'app propone di aprire le Impostazioni o di continuare con la sola voce.
+- Ciclo di vita: lo stream si ferma quando l'app va in background e dopo 30 secondi senza interazione. Un tocco lo riattiva.
+- Permessi Android dichiarati: solo `CAMERA`. `RECORD_AUDIO` e l'accesso allo storage sono bloccati finché non servono (il microfono andrà sbloccato quando si aggiunge la voce).
+
 ## Stato attuale
 
 - `budget-engine`: implementato e testato (budget per pasto, porzione consigliata, semaforo verde/ambra, fasce orarie, avanzamento per pasto, riconciliazione Prima vs Dopo). Pesi e fasce sono ipotesi da calibrare.
-- `apps/mobile`: schermata principale con camera simulata, pillola del pasto e pulsanti "Parla" e "Fatto".
+- `apps/mobile`: schermata principale con camera reale (VisionCamera), schermata di richiesta permesso, modalità solo voce, pillola del pasto e pulsanti "Parla" e "Fatto" (ancora senza azioni).
 - `services/api`: endpoint `/health`, `/v1/budget/preview`, `/v1/meals/classify`. **Nessuna autenticazione ancora**: non esporre in rete con dati reali.
 - `supabase/migrations`: schema iniziale, non ancora applicato a nessun progetto.
 
 ## Prossimi passi
 
-1. Camera reale con `react-native-vision-camera` e development build (EAS).
+1. Analisi dei frame (frame output) per riconoscere il piatto e misurare la stabilità dell'inquadratura.
 2. Database locale cifrato e coda di sincronizzazione offline-first.
 3. Autenticazione Supabase e verifica JWT nell'API.
 4. Modelli on-device (Core ML / LiteRT) e voce on-device: verificare le licenze prima dell'uso.
 5. Permessi runtime, consensi granulari e schermate di onboarding dal Figma.
-6. Configurazione EAS (bundle identifier, firma, profili di build).
+6. Configurazione EAS (firma, profili di build). Il bundle identifier è `it.dynamick.foodlance`: diventa definitivo al primo caricamento sugli store.
 
 ## Note
 

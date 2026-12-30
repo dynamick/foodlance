@@ -1,10 +1,12 @@
-import { useMemo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { classifyMealByTime, mealProgress, type MealType } from '@foodlance/budget-engine';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { classifyMealByTime, kcalMidpoint, summarizeMeal, type MealType } from '@foodlance/budget-engine';
 import { CameraBackground } from '../components/CameraBackground';
 import { useAppActive } from '../hooks/useAppActive';
 import { useIdleTimeout } from '../hooks/useIdleTimeout';
+import { useMealStore, type Dish } from '../state/mealStore';
 import { colors, radius } from '../theme';
+import { estimatePlate } from '../vision/estimatePlate';
 
 const MEAL_LABELS: Record<MealType, string> = {
   colazione: 'Colazione',
@@ -14,9 +16,11 @@ const MEAL_LABELS: Record<MealType, string> = {
   cena: 'Cena',
 };
 
-// Placeholder numbers until the local store and the vision pipeline are wired in.
-const DEMO_EATEN_KCAL = 510;
-const DEMO_PLANNED_KCAL = 520;
+// Demo profile until onboarding sets a real daily target.
+const DAILY_TARGET_KCAL = 1800;
+
+// How long the "Registrato" confirmation (with undo) stays on screen.
+const CONFIRMATION_MS = 4_000;
 
 // Stop streaming after this long without interaction (design doc §8.2).
 const CAMERA_IDLE_TIMEOUT_MS = 30_000;
@@ -32,11 +36,48 @@ interface Props {
  * user has interacted recently.
  */
 export function CameraHomeScreen({ voiceOnly = false }: Props) {
-  const meal = useMemo(() => classifyMealByTime(new Date()), []);
-  const progress = mealProgress(DEMO_EATEN_KCAL, DEMO_PLANNED_KCAL);
+  const { todayDishes, addDish, removeDish } = useMealStore();
+  // Recomputed on every render so the meal follows the clock (e.g. pranzo -> merenda).
+  const meal = classifyMealByTime(new Date());
+  const summary = summarizeMeal(todayDishes, meal.type, DAILY_TARGET_KCAL);
   const appActive = useAppActive();
   const { idle, wake } = useIdleTimeout(CAMERA_IDLE_TIMEOUT_MS);
   const cameraActive = !voiceOnly && appActive && !idle;
+
+  const [busy, setBusy] = useState(false);
+  const [lastAdded, setLastAdded] = useState<Dish | null>(null);
+
+  // Hide the confirmation after a few seconds; a new dish restarts the timer.
+  useEffect(() => {
+    if (!lastAdded) return;
+    const timer = setTimeout(() => setLastAdded(null), CONFIRMATION_MS);
+    return () => clearTimeout(timer);
+  }, [lastAdded]);
+
+  const onDone = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const estimate = await estimatePlate();
+      // Classify again at tap time: the screen may have been open across a slot boundary.
+      const dish = addDish({ name: estimate.name, kcal: estimate.kcal, meal: classifyMealByTime(new Date()).type });
+      setLastAdded(dish);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onUndo = () => {
+    if (!lastAdded) return;
+    removeDish(lastAdded.id);
+    setLastAdded(null);
+  };
+
+  // With no budget left (day already over target) the pill shows only what was eaten, in amber.
+  const pillLight = summary.progress ? summary.progress.light : 'amber';
+  const pillKcal = summary.progress
+    ? `${summary.eatenKcal} / ${summary.plannedKcal} kcal`
+    : `${summary.eatenKcal} kcal`;
 
   return (
     <View style={styles.screen} onTouchStart={wake}>
@@ -55,6 +96,17 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
       )}
 
       <View style={styles.bottom}>
+        {lastAdded ? (
+          <View style={styles.toast} accessibilityLiveRegion="polite">
+            <Text style={styles.toastText} numberOfLines={2}>
+              Registrato in {MEAL_LABELS[lastAdded.meal].toLowerCase()} · circa {kcalMidpoint(lastAdded.kcal)} kcal
+            </Text>
+            <Pressable accessibilityRole="button" hitSlop={12} onPress={onUndo}>
+              <Text style={styles.undoText}>Annulla</Text>
+            </Pressable>
+          </View>
+        ) : null}
+
         <Pressable
           style={styles.chip}
           accessibilityRole="button"
@@ -63,9 +115,9 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
             // TODO: open the meal sheet (Figma state 04b).
           }}
         >
-          <View style={[styles.dot, { backgroundColor: progress.light === 'amber' ? colors.amber : colors.green }]} />
+          <View style={[styles.dot, { backgroundColor: pillLight === 'amber' ? colors.amber : colors.green }]} />
           <Text style={styles.chipText}>
-            {MEAL_LABELS[meal.type]} · {DEMO_EATEN_KCAL} / {DEMO_PLANNED_KCAL} kcal
+            {MEAL_LABELS[meal.type]} · {pillKcal}
           </Text>
         </Pressable>
 
@@ -73,8 +125,17 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
           <Pressable style={styles.talk} accessibilityRole="button" onPress={() => { /* TODO: on-device ASR */ }}>
             <Text style={styles.talkText}>Parla</Text>
           </Pressable>
-          <Pressable style={styles.done} accessibilityRole="button" onPress={() => { /* TODO: confirm meal */ }}>
-            <Text style={styles.doneText}>Fatto</Text>
+          <Pressable
+            style={[styles.done, busy && styles.doneBusy]}
+            accessibilityRole="button"
+            accessibilityHint="Registra il piatto inquadrato nel pasto in corso"
+            accessibilityState={{ busy }}
+            disabled={busy}
+            onPress={() => {
+              void onDone();
+            }}
+          >
+            {busy ? <ActivityIndicator color={colors.white} /> : <Text style={styles.doneText}>Fatto</Text>}
           </Pressable>
         </View>
       </View>
@@ -125,5 +186,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  doneBusy: { opacity: 0.7 },
   doneText: { color: colors.white, fontSize: 17, fontWeight: '600' },
+  toast: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+    maxWidth: '100%',
+    backgroundColor: colors.ink,
+    borderRadius: radius.button,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  toastText: { flexShrink: 1, color: colors.white, fontSize: 15 },
+  undoText: { color: colors.green, fontSize: 15, fontWeight: '700' },
 });

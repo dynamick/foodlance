@@ -58,6 +58,9 @@ export function DecisionOverlay({ estimate, budgetKcal, onConfirm, onCancel, noN
 
       <View style={styles.bottom}>
         <View style={styles.card} accessibilityLiveRegion="polite">
+          <Text style={styles.dishName}>
+            {estimate.recognized ? estimate.name : 'Non riconosco bene il piatto: stima generica'}
+          </Text>
           {noNumbers ? null : (
             <>
               <Text style={styles.muted}>Stima per questo piatto</Text>
@@ -135,6 +138,7 @@ const styles = StyleSheet.create({
   bottom: { marginTop: 'auto', gap: 12 },
   card: { backgroundColor: colors.white, borderRadius: radius.card, padding: 20, gap: 6, alignItems: 'flex-start' },
   muted: { color: colors.muted, fontSize: 14 },
+  dishName: { color: colors.ink, fontSize: 17, fontWeight: '600' },
   range: { color: colors.ink, fontSize: 30, fontWeight: '700' },
   headline: { color: colors.primary, fontSize: 20, fontWeight: '600' },
   badge: {

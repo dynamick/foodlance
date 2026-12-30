@@ -25,6 +25,7 @@ import { useSettings } from '../state/settingsStore';
 import { eraseAllData } from '../db/database';
 import { colors, radius } from '../theme';
 import { estimatePlate, type PlateEstimate } from '../vision/estimatePlate';
+import { preloadFoodModel } from '../vision/foodClassifier';
 
 /** Short confirmation with an undo action ("Eliminato", "Aggiornato"). */
 interface Toast {
@@ -84,6 +85,11 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
   // Full-screen pages over the camera: Figma 07 · Oggi and 08 · Impostazioni.
   const [page, setPage] = useState<'none' | 'day' | 'settings'>('none');
   const [flow, setFlow] = useState<Flow>({ step: 'aim' });
+
+  // Load the on-device food model while the user frames the plate.
+  useEffect(() => {
+    if (!voiceOnly) preloadFoodModel();
+  }, [voiceOnly]);
   // The still lives only in memory and only while the decision or the leftovers
   // step is open. It is released by dropping the reference (garbage collection),
   // not with dispose(): once passed as a prop to the native image view, React Native

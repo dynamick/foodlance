@@ -54,7 +54,8 @@
           "faceIDPermission": false,
           "configureAndroidBackup": false
         }
-      ]
+      ],
+      "react-native-fast-tflite"
     ]
   }
 }

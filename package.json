@@ -1,0 +1,25 @@
+{
+  "name": "porzioni-app",
+  "private": true,
+  "description": "AI-first portion and weight control app: real-time decision engine before the first bite.",
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "services/*"
+  ],
+  "scripts": {
+    "mobile": "npm run start -w apps/mobile",
+    "api:dev": "npm run dev -w services/api",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "check": "npm run typecheck && npm run test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

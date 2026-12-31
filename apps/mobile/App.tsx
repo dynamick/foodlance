@@ -7,6 +7,7 @@ import { CameraHomeScreen } from './src/screens/CameraHomeScreen';
 import { CameraPermissionScreen } from './src/screens/CameraPermissionScreen';
 import { MealStoreProvider } from './src/state/mealStore';
 import { WeightStoreProvider } from './src/state/weightStore';
+import { FlagsProvider } from './src/state/flagsStore';
 import { SettingsProvider, useSettings } from './src/state/settingsStore';
 import { colors } from './src/theme';
 
@@ -62,11 +63,13 @@ export default function App() {
   // The stores wrap every screen so data survives permission changes.
   return (
     <SettingsProvider>
-      <MealStoreProvider>
-        <WeightStoreProvider>
-          <Root />
-        </WeightStoreProvider>
-      </MealStoreProvider>
+      <FlagsProvider>
+        <MealStoreProvider>
+          <WeightStoreProvider>
+            <Root />
+          </WeightStoreProvider>
+        </MealStoreProvider>
+      </FlagsProvider>
     </SettingsProvider>
   );
 }

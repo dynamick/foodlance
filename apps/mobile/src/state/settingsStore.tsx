@@ -10,6 +10,7 @@ import {
 } from '@foodlance/budget-engine';
 import { getDatabase } from '../db/database';
 import { loadSettings, saveSetting } from '../db/settingsRepository';
+import { sanitizeCachedFlags, type CachedFlags } from '../flags';
 
 /**
  * Meal picked by hand in "Oggi". It applies only on `day` (local YYYY-MM-DD) and while
@@ -40,6 +41,8 @@ export interface Settings {
   /** Local reminders (Impostazioni): evening summary and weekly weigh-in. */
   eveningReminder: boolean;
   weighInReminder: boolean;
+  /** Last feature flags read from the server (not personal data); null = defaults. */
+  remoteFlags: CachedFlags | null;
 }
 
 /** Bounds of the daily target the app accepts. Not a medical recommendation. */
@@ -63,6 +66,7 @@ export const DEFAULT_SETTINGS: Settings = {
   weightGoal: null,
   eveningReminder: false,
   weighInReminder: false,
+  remoteFlags: null,
 };
 
 function bool(value: unknown, fallback: boolean): boolean {
@@ -130,6 +134,7 @@ function sanitize(raw: Record<string, unknown>): Settings {
     weightGoal: weightGoal(raw.weightGoal),
     eveningReminder: bool(raw.eveningReminder, DEFAULT_SETTINGS.eveningReminder),
     weighInReminder: bool(raw.weighInReminder, DEFAULT_SETTINGS.weighInReminder),
+    remoteFlags: sanitizeCachedFlags(raw.remoteFlags),
   };
 }
 

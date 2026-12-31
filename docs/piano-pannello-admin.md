@@ -69,7 +69,10 @@ invia eventi minimi     ───────►   Edge Function "ingest"
 - Job notturno di aggregazione e cancellazione degli eventi grezzi dopo 90 giorni.
 - Test delle policy: un utente anonimo non legge le statistiche né modifica i flag.
 
-### Fase 2 · Feature flag nell'app (circa 1–2 giorni)
+### Fase 2 · Feature flag nell'app (circa 1–2 giorni) · **fatta**
+- Implementata in `apps/mobile/src/flags.ts` e `src/state/flagsStore.tsx`. Senza `EXPO_PUBLIC_SUPABASE_URL` e `EXPO_PUBLIC_SUPABASE_ANON_KEY` (vedi `apps/mobile/.env.example`) l'app non fa nessuna richiesta di rete e usa i default.
+- Contratto con la fase 1: tabella `feature_flags` con colonne `key text primary key` e `enabled boolean`, letta con la chiave pubblica via REST. Chiavi sconosciute e valori non booleani vengono scartati.
+- Lettura all'avvio e al ritorno in primo piano, al massimo ogni 15 minuti; cache valida 7 giorni, poi si torna ai default.
 - `useFlag('ads_banner')`: legge i flag all'avvio e al ritorno in primo piano, con cache nelle impostazioni cifrate.
 - Valori di default nel codice, **spenti**: senza rete o con un errore l'app funziona come oggi.
 - Primo flag: `ads_banner`; poi i flag per le funzioni in prova.

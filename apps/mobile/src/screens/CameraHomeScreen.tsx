@@ -5,6 +5,7 @@ import {
   kcalMidpoint,
   dayGuidance,
   summarizeDay,
+  weightProgress,
   summarizeMeal,
   type KcalRange,
   type MealType,
@@ -15,24 +16,28 @@ import { DecisionOverlay } from '../components/DecisionOverlay';
 import { EatenOverlay } from '../components/EatenOverlay';
 import { MealSheet } from '../components/MealSheet';
 import { SettingsScreen } from '../components/SettingsScreen';
+import { GoalScreen } from '../components/GoalScreen';
 import { TodayScreen } from '../components/TodayScreen';
+import { WeighInOverlay } from '../components/WeighInOverlay';
 import { useAppActive } from '../hooks/useAppActive';
 import { useIdleTimeout } from '../hooks/useIdleTimeout';
 import { usePlateCapture } from '../hooks/usePlateCapture';
 import type { Image } from 'react-native-nitro-image';
+import { formatKg, goalTargetKcal, localDay } from '../goal';
 import { MEAL_LABELS, mealGuideText } from '../meals';
 import { useMealStore } from '../state/mealStore';
+import { useWeightStore } from '../state/weightStore';
 import { useSettings } from '../state/settingsStore';
 import { eraseAllData } from '../db/database';
 import { colors, radius } from '../theme';
 import { estimatePlate, type PlateEstimate } from '../vision/estimatePlate';
 import { preloadFoodModel } from '../vision/foodClassifier';
 
-/** Short confirmation with an undo action ("Eliminato", "Aggiornato"). */
+/** Short confirmation, with an undo action when one makes sense ("Eliminato", "Aggiornato"). */
 interface Toast {
   id: number;
   message: string;
-  undo: () => void;
+  undo?: () => void;
 }
 
 type SheetState = 'closed' | 'open' | 'expanded';
@@ -53,11 +58,6 @@ const CONFIRMATION_MS = 6_000;
 
 // Stop streaming after this long without interaction (design doc §8.2).
 const CAMERA_IDLE_TIMEOUT_MS = 30_000;
-
-/** Local calendar day as YYYY-MM-DD. */
-function localDay(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
 
 /**
  * Home screen at steady state: full-screen camera with a single floating meal pill
@@ -80,6 +80,9 @@ export function CameraHomeScreen() {
   const summary = summarizeMeal(todayDishes, currentMeal, dailyTargetKcal);
   const day = summarizeDay(todayDishes, currentMeal, dailyTargetKcal);
   const guidance = dayGuidance(day, dailyTargetKcal);
+  const { weighIns, addWeighIn, clearWeighIns } = useWeightStore();
+  const weightGoal = settings.weightGoal;
+  const weight = weightGoal ? weightProgress(weightGoal, weighIns, today) : null;
   const mealDishes = useMemo(
     () => todayDishes.filter((d) => d.meal === currentMeal).reverse(),
     [todayDishes, currentMeal],
@@ -87,7 +90,10 @@ export function CameraHomeScreen() {
 
   const [sheet, setSheet] = useState<SheetState>('closed');
   // Full-screen pages over the camera: Figma 07 · Oggi and 08 · Impostazioni.
-  const [page, setPage] = useState<'none' | 'day' | 'settings'>('none');
+  const [page, setPage] = useState<'none' | 'day' | 'settings' | 'goal'>('none');
+  // Where "Chiudi" on the goal screen goes back to.
+  const [goalFrom, setGoalFrom] = useState<'day' | 'settings'>('day');
+  const [weighing, setWeighing] = useState(false);
   const [flow, setFlow] = useState<Flow>({ step: 'aim' });
 
   // Load the on-device food model while the user frames the plate.
@@ -126,7 +132,7 @@ export function CameraHomeScreen() {
     if (eatenFor && !eatenDish) setEatenFor(null);
   }, [eatenFor, eatenDish]);
 
-  const showToast = (message: string, undo: () => void) => setToast({ id: ++toastSeq, message, undo });
+  const showToast = (message: string, undo?: () => void) => setToast({ id: ++toastSeq, message, undo });
 
   // kcal still available for this meal; 0 when the day is already over target.
   const mealBudgetKcal = summary.progress ? Math.max(0, summary.plannedKcal - summary.eatenKcal) : 0;
@@ -184,7 +190,7 @@ export function CameraHomeScreen() {
   };
 
   const onUndo = () => {
-    toast?.undo();
+    toast?.undo?.();
     setToast(null);
   };
 
@@ -210,15 +216,35 @@ export function CameraHomeScreen() {
     });
   };
 
+  // A new weight changes the estimated need: the daily target follows it.
+  const saveWeighIn = (kg: number) => {
+    addWeighIn({ day: today, kg });
+    setWeighing(false);
+    const { profile } = settings;
+    if (profile && weightGoal) {
+      const target = goalTargetKcal(profile, weightGoal, kg);
+      setSetting('dailyTargetKcal', target);
+      showToast(
+        noNumbers ? `Pesata registrata: ${formatKg(kg)}` : `Pesata registrata: ${formatKg(kg)}\nObiettivo di oggi: circa ${target} kcal`,
+      );
+    }
+  };
+
+  const openGoal = (from: 'day' | 'settings') => {
+    setGoalFrom(from);
+    setPage('goal');
+  };
+
   const eraseData = useCallback(async () => {
     await eraseAllData();
     clearDishes();
+    clearWeighIns();
     resetSettings();
     setToast(null);
     setStill(null);
     setEatenFor(null);
     setFlow({ step: 'aim' });
-  }, [clearDishes, resetSettings]);
+  }, [clearDishes, clearWeighIns, resetSettings]);
   const collapseSheet = useCallback(() => setSheet('open'), []);
 
   // With no budget left (day already over target) the pill shows only what was eaten, in amber.
@@ -344,10 +370,21 @@ export function CameraHomeScreen() {
           noNumbers={noNumbers}
           onClose={closePage}
           onOpenSettings={() => setPage('settings')}
+          weight={weight}
+          onWeighIn={() => setWeighing(true)}
+          onOpenGoal={() => openGoal('day')}
         />
       ) : null}
 
-      {page === 'settings' ? <SettingsScreen onClose={backToDay} onEraseData={eraseData} /> : null}
+      {page === 'settings' ? (
+        <SettingsScreen onClose={backToDay} onEraseData={eraseData} onOpenGoal={() => openGoal('settings')} />
+      ) : null}
+
+      {page === 'goal' ? <GoalScreen onClose={() => setPage(goalFrom)} /> : null}
+
+      {page === 'day' && weighing ? (
+        <WeighInOverlay lastKg={weighIns[0]?.kg} onSave={saveWeighIn} onCancel={() => setWeighing(false)} />
+      ) : null}
 
       {/* Rendered last so it stays above every overlay. */}
       {toast ? (
@@ -355,9 +392,11 @@ export function CameraHomeScreen() {
           <Text style={styles.toastText} numberOfLines={5}>
             {toast.message}
           </Text>
-          <Pressable accessibilityRole="button" hitSlop={12} onPress={onUndo}>
-            <Text style={styles.undoText}>Annulla</Text>
-          </Pressable>
+          {toast.undo ? (
+            <Pressable accessibilityRole="button" hitSlop={12} onPress={onUndo}>
+              <Text style={styles.undoText}>Annulla</Text>
+            </Pressable>
+          ) : null}
         </View>
       ) : null}
     </View>

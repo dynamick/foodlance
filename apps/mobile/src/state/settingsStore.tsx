@@ -1,5 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { MEAL_TYPES, type MealType } from '@foodlance/budget-engine';
+import {
+  MEAL_TYPES,
+  type Activity,
+  type BodyProfile,
+  type MealType,
+  type Pace,
+  type Sex,
+  type WeightGoal,
+} from '@foodlance/budget-engine';
 import { getDatabase } from '../db/database';
 import { loadSettings, saveSetting } from '../db/settingsRepository';
 
@@ -23,6 +31,12 @@ export interface Settings {
   /** "Accetto e continuo" on Figma 02; false after "Più tardi". */
   privacyAccepted: boolean;
   mealChoice: MealChoice | null;
+  /** Explicit consent to use weight, height and age to compute the goal (GDPR art. 9). */
+  healthConsent: boolean;
+  /** Body data for the kcal estimate; null until the weight goal is set. */
+  profile: BodyProfile | null;
+  /** Weight goal; while set, dailyTargetKcal is computed from it. */
+  weightGoal: WeightGoal | null;
 }
 
 /** Bounds of the daily target the app accepts. Not a medical recommendation. */
@@ -30,12 +44,20 @@ export const DAILY_TARGET_MIN = 1200;
 export const DAILY_TARGET_MAX = 4000;
 export const DAILY_TARGET_STEP = 50;
 
+/** Computed targets go through the same bounds as the manual one. */
+export function clampDailyTarget(value: number): number {
+  return clampTarget(value);
+}
+
 export const DEFAULT_SETTINGS: Settings = {
   dailyTargetKcal: 1800,
   noNumbers: false,
   onboardingDone: false,
   privacyAccepted: false,
   mealChoice: null,
+  healthConsent: false,
+  profile: null,
+  weightGoal: null,
 };
 
 function bool(value: unknown, fallback: boolean): boolean {
@@ -51,6 +73,27 @@ function mealChoice(value: unknown): MealChoice | null {
   const v = value as Record<string, unknown>;
   return isMeal(v.meal) && isMeal(v.autoMeal) && typeof v.day === 'string'
     ? { meal: v.meal, autoMeal: v.autoMeal, day: v.day }
+    : null;
+}
+
+const SEXES: readonly Sex[] = ['female', 'male', 'unspecified'];
+const ACTIVITIES: readonly Activity[] = ['sedentary', 'light', 'moderate', 'active'];
+const PACES: readonly Pace[] = ['slow', 'normal'];
+const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0;
+
+function profile(value: unknown): BodyProfile | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const v = value as Record<string, unknown>;
+  return SEXES.includes(v.sex as Sex) && ACTIVITIES.includes(v.activity as Activity) && num(v.age) && num(v.heightCm)
+    ? { sex: v.sex as Sex, activity: v.activity as Activity, age: v.age, heightCm: v.heightCm }
+    : null;
+}
+
+function weightGoal(value: unknown): WeightGoal | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const v = value as Record<string, unknown>;
+  return num(v.startKg) && num(v.targetKg) && PACES.includes(v.pace as Pace) && typeof v.startDay === 'string'
+    ? { startKg: v.startKg, targetKg: v.targetKg, pace: v.pace as Pace, startDay: v.startDay }
     : null;
 }
 
@@ -70,6 +113,9 @@ function sanitize(raw: Record<string, unknown>): Settings {
     onboardingDone: bool(raw.onboardingDone, DEFAULT_SETTINGS.onboardingDone),
     privacyAccepted: bool(raw.privacyAccepted, DEFAULT_SETTINGS.privacyAccepted),
     mealChoice: mealChoice(raw.mealChoice),
+    healthConsent: bool(raw.healthConsent, DEFAULT_SETTINGS.healthConsent),
+    profile: profile(raw.profile),
+    weightGoal: weightGoal(raw.weightGoal),
   };
 }
 

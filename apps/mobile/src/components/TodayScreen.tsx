@@ -1,12 +1,25 @@
 import { useEffect, useRef } from 'react';
 import { AccessibilityInfo, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { MEAL_TYPES, mealVerdict, type DayGuidance, type DayMeal, type DaySummary, type MealType } from '@foodlance/budget-engine';
+import {
+  MEAL_TYPES,
+  mealVerdict,
+  type DayGuidance,
+  type DayMeal,
+  type DaySummary,
+  type MealType,
+  type WeightProgress,
+} from '@foodlance/budget-engine';
+import { weightCardText } from '../goal';
 import { dayGuideText, dayMealStatusText, formatTime, MEAL_LABELS, mealSlotLabel } from '../meals';
 import { colors, radius } from '../theme';
 
 interface Props {
   day: DaySummary;
   guidance: DayGuidance;
+  /** Null when no weight goal is set. */
+  weight: WeightProgress | null;
+  onWeighIn: () => void;
+  onOpenGoal: () => void;
   now: Date;
   onClose: () => void;
   onOpenSettings: () => void;
@@ -61,7 +74,7 @@ function MealRow({ m, noNumbers }: { m: DayMeal; noNumbers: boolean }) {
  * Figma 07 · Oggi: a calm view of the whole day, one bar per meal. Reached from
  * the meal sheet; the camera stays the home screen.
  */
-export function TodayScreen({ day, guidance, now, onClose, onOpenSettings, currentMeal, onChooseMeal, noNumbers = false }: Props) {
+export function TodayScreen({ day, guidance, weight, onWeighIn, onOpenGoal, now, onClose, onOpenSettings, currentMeal, onChooseMeal, noNumbers = false }: Props) {
   // "Apri fotocamera" sits where "Ho finito" was on the after-meal screen. On Android
   // the release of the tap that opened this page reaches the new button too and
   // closes the page at once. A press counts only if its touch started on this page.
@@ -74,6 +87,7 @@ export function TodayScreen({ day, guidance, now, onClose, onOpenSettings, curre
     });
   }, []);
   const guide = dayGuideText(guidance, currentMeal, noNumbers);
+  const weightCard = weight ? weightCardText(weight) : null;
   const ownTap = (action: () => void) => () => {
     if (!touchStarted.current && !screenReader.current) return;
     action();
@@ -118,6 +132,27 @@ export function TodayScreen({ day, guidance, now, onClose, onOpenSettings, curre
           <Text style={styles.cardTitle}>{guide.title}</Text>
           {guide.body ? <Text style={styles.cardBody}>{guide.body}</Text> : null}
         </View>
+        {weight ? (
+          <View style={styles.card} accessible={false}>
+            <Text style={styles.cardTitle}>{weightCard?.title}</Text>
+            <Text style={styles.cardBody}>{weightCard?.body}</Text>
+            <View style={styles.cardActions}>
+              <Pressable accessibilityRole="button" hitSlop={8} onPress={ownTap(onWeighIn)}>
+                <Text style={styles.cardAction}>{weight.weighInDue ? 'Registra il peso di oggi' : 'Aggiorna il peso'}</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" hitSlop={8} onPress={ownTap(onOpenGoal)}>
+                <Text style={styles.cardLink}>Obiettivo</Text>
+              </Pressable>
+            </View>
+          </View>
+        ) : (
+          <Pressable style={styles.card} accessibilityRole="button" onPress={ownTap(onOpenGoal)}>
+            <Text style={styles.cardTitle}>Vuoi arrivare a un peso?</Text>
+            <Text style={styles.cardBody}>Imposta l’obiettivo: calcolo le kcal giuste per te e ti seguo con una pesata a settimana.</Text>
+            <Text style={styles.cardAction}>Imposta l’obiettivo</Text>
+          </Pressable>
+        )}
+
         {/* The clock guesses the meal; one tap fixes it (e.g. a late lunch). */}
         <View style={styles.picker}>
           <Text style={styles.pickerLabel}>Pasto in corso</Text>
@@ -175,6 +210,9 @@ const styles = StyleSheet.create({
   cardAmber: { backgroundColor: '#FBEFD9' },
   cardTitle: { color: colors.ink, fontSize: 18, fontWeight: '700' },
   cardBody: { color: colors.ink, fontSize: 15, lineHeight: 21 },
+  cardActions: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 },
+  cardAction: { color: colors.primary, fontSize: 16, fontWeight: '700', marginTop: 4 },
+  cardLink: { color: colors.primary, fontSize: 15, fontWeight: '600' },
   picker: { gap: 8, marginBottom: 6 },
   pickerLabel: { color: colors.muted, fontSize: 14, fontWeight: '600' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

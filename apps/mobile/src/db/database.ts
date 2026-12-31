@@ -4,7 +4,7 @@ import { deleteDatabaseAsync, openDatabaseAsync, type SQLiteDatabase } from 'exp
 
 const DATABASE_NAME = 'foodlance.db';
 const KEY_ALIAS = 'foodlance.db.key.v1';
-const SCHEMA_VERSION = 3;
+const SCHEMA_VERSION = 4;
 
 /** Thrown when the app binary was built without SQLCipher: we refuse to store data in clear. */
 export class EncryptionUnavailableError extends Error {
@@ -91,6 +91,15 @@ async function migrate(db: SQLiteDatabase): Promise<void> {
         CREATE TABLE settings (
           key   TEXT PRIMARY KEY NOT NULL,
           value TEXT NOT NULL
+        );
+      `);
+    }
+    if (version < 4) {
+      // Weekly weigh-ins for the weight goal (guide phase 2): one per local day.
+      await db.execAsync(`
+        CREATE TABLE weigh_ins (
+          day TEXT PRIMARY KEY NOT NULL,
+          kg  REAL NOT NULL CHECK (kg > 0)
         );
       `);
     }

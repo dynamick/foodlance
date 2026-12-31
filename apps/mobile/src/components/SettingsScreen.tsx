@@ -12,6 +12,8 @@ interface Props {
   onClose: () => void;
   /** Deletes every dish, setting and the database key. */
   onEraseData: () => Promise<void>;
+  /** Opens Figma 09 · Obiettivo di peso. */
+  onOpenGoal: () => void;
 }
 
 type Open = 'goal' | 'privacy' | null;
@@ -51,7 +53,7 @@ function Row({
 /**
  * Figma 08 · Impostazioni: few, idiot-proof settings. Opened from "Oggi".
  */
-export function SettingsScreen({ onClose, onEraseData }: Props) {
+export function SettingsScreen({ onClose, onEraseData, onOpenGoal }: Props) {
   const { settings, setSetting } = useSettings();
   const [open, setOpen] = useState<Open>(null);
   const [erasing, setErasing] = useState(false);
@@ -106,33 +108,47 @@ export function SettingsScreen({ onClose, onEraseData }: Props) {
           onPress={() => toggle('goal')}
           expanded={open === 'goal'}
         >
-          <View style={styles.stepper}>
-            <Pressable
-              style={styles.stepButton}
-              accessibilityRole="button"
-              accessibilityLabel="Diminuisci l’obiettivo"
-              disabled={target <= DAILY_TARGET_MIN}
-              onPress={() => setSetting('dailyTargetKcal', target - DAILY_TARGET_STEP)}
-            >
-              <Text style={styles.stepText}>−</Text>
-            </Pressable>
-            <Text style={styles.stepValue} accessibilityLiveRegion="polite">
-              {target} kcal
-            </Text>
-            <Pressable
-              style={styles.stepButton}
-              accessibilityRole="button"
-              accessibilityLabel="Aumenta l’obiettivo"
-              disabled={target >= DAILY_TARGET_MAX}
-              onPress={() => setSetting('dailyTargetKcal', target + DAILY_TARGET_STEP)}
-            >
-              <Text style={styles.stepText}>+</Text>
-            </Pressable>
-          </View>
-          <Text style={styles.panelText}>
-            È il totale della giornata, diviso tra i pasti. Se non sai quale valore scegliere, chiedi a un
-            professionista della nutrizione.
-          </Text>
+          {settings.weightGoal ? (
+            <>
+              <Text style={styles.panelText}>Calcolato dal tuo obiettivo di peso e aggiornato a ogni pesata.</Text>
+              <Pressable style={styles.goalButton} accessibilityRole="button" onPress={onOpenGoal}>
+                <Text style={styles.goalButtonText}>Modifica l’obiettivo di peso</Text>
+              </Pressable>
+            </>
+          ) : (
+            <>
+              <View style={styles.stepper}>
+                <Pressable
+                  style={styles.stepButton}
+                  accessibilityRole="button"
+                  accessibilityLabel="Diminuisci l’obiettivo"
+                  disabled={target <= DAILY_TARGET_MIN}
+                  onPress={() => setSetting('dailyTargetKcal', target - DAILY_TARGET_STEP)}
+                >
+                  <Text style={styles.stepText}>−</Text>
+                </Pressable>
+                <Text style={styles.stepValue} accessibilityLiveRegion="polite">
+                  {target} kcal
+                </Text>
+                <Pressable
+                  style={styles.stepButton}
+                  accessibilityRole="button"
+                  accessibilityLabel="Aumenta l’obiettivo"
+                  disabled={target >= DAILY_TARGET_MAX}
+                  onPress={() => setSetting('dailyTargetKcal', target + DAILY_TARGET_STEP)}
+                >
+                  <Text style={styles.stepText}>+</Text>
+                </Pressable>
+              </View>
+              <Text style={styles.panelText}>
+                È il totale della giornata, diviso tra i pasti. Se non sai quale valore scegliere, chiedi a un
+                professionista della nutrizione.
+              </Text>
+              <Pressable style={styles.goalButton} accessibilityRole="button" onPress={onOpenGoal}>
+                <Text style={styles.goalButtonText}>Calcolalo dal peso che vuoi raggiungere</Text>
+              </Pressable>
+            </>
+          )}
         </Row>
 
         <Row
@@ -150,12 +166,16 @@ export function SettingsScreen({ onClose, onEraseData }: Props) {
 
         <Row label="Foto e privacy" value="Gestisci" onPress={() => toggle('privacy')} expanded={open === 'privacy'}>
           <Text style={styles.panelText}>
-            Le foto non vengono mai salvate: restano in memoria solo mentre decidi la porzione o calcoli gli avanzi, poi
+            Le foto non vengono mai salvate: restano in memoria solo mentre decidi la porzione, poi
             vengono scartate.
           </Text>
           <Text style={styles.panelText}>
             I pasti registrati restano sul telefono, in un archivio cifrato con una chiave che non lascia il
             dispositivo. Non vengono inviati a nessun server.
+          </Text>
+          <Text style={styles.panelText}>
+            Peso, altezza ed età servono solo per l’obiettivo di peso, con il tuo consenso, e restano nello stesso
+            archivio cifrato. Togliendo l’obiettivo vengono cancellati.
           </Text>
         </Row>
 
@@ -203,4 +223,6 @@ const styles = StyleSheet.create({
   stepText: { color: colors.ink, fontSize: 24, fontWeight: '600' },
   stepValue: { color: colors.ink, fontSize: 22, fontWeight: '700', minWidth: 120, textAlign: 'center' },
   note: { color: colors.muted, fontSize: 14 },
+  goalButton: { paddingVertical: 6 },
+  goalButtonText: { color: colors.primary, fontSize: 16, fontWeight: '600' },
 });

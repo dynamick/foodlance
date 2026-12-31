@@ -6,6 +6,7 @@ import { OnboardingScreen } from './src/components/OnboardingScreen';
 import { CameraHomeScreen } from './src/screens/CameraHomeScreen';
 import { CameraPermissionScreen } from './src/screens/CameraPermissionScreen';
 import { MealStoreProvider } from './src/state/mealStore';
+import { WeightStoreProvider } from './src/state/weightStore';
 import { SettingsProvider, useSettings } from './src/state/settingsStore';
 import { colors } from './src/theme';
 
@@ -62,7 +63,9 @@ export default function App() {
   return (
     <SettingsProvider>
       <MealStoreProvider>
-        <Root />
+        <WeightStoreProvider>
+          <Root />
+        </WeightStoreProvider>
       </MealStoreProvider>
     </SettingsProvider>
   );

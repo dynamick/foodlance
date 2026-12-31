@@ -6,3 +6,4 @@ export * from './progress';
 export * from './summary';
 export * from './decision';
 export * from './guidance';
+export * from './goal';

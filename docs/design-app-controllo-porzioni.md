@@ -139,7 +139,16 @@ L'app non è solo un diario: dopo ogni piatto e in "Oggi" dice come sta andando 
   - poco, con la cena registrata e sotto il 75% dell'obiettivo: "se hai fame, uno spuntino ci sta".
 - **Mangia di più:** se i pasti precedenti sono stati leggeri (budget del pasto in corso almeno il 30% sopra la sua quota abituale) la guida lo dice: "puoi fare un pasto completo".
 
-Le soglie (10%, 5%, 75%, 30%) sono ipotesi di prodotto, da validare con un professionista della nutrizione. Fasi successive: obiettivo di peso con calcolo delle kcal e pesata settimanale (fase 2), bilancio settimanale e obiettivo adattivo (fase 3).
+Le soglie (10%, 5%, 75%, 30%) sono ipotesi di prodotto, da validare con un professionista della nutrizione.
+
+### 4.3 Guida (fase 2): obiettivo di peso e pesata settimanale
+
+- **Obiettivo di peso** (Figma 09, da Impostazioni o dalla scheda in "Oggi"): sesso, età, altezza, peso attuale e obiettivo, attività fisica, ritmo (tranquillo circa 0,25 kg a settimana, normale circa 0,5). Serve il consenso esplicito all'uso di questi dati (dati relativi alla salute, GDPR art. 9); restano nell'archivio cifrato sul telefono e si cancellano togliendo l'obiettivo.
+- **Calcolo:** fabbisogno a riposo con la formula di Mifflin-St Jeor (per "Preferisco non dirlo" si usa la media dei termini maschile e femminile), moltiplicato per i fattori di attività comuni (1,2 / 1,375 / 1,55 / 1,725); il deficit del ritmo usa l'approssimazione di circa 7700 kcal per kg. Al peso obiettivo il deficit è zero (mantenimento).
+- **Limiti di sicurezza:** niente obiettivo per minori di 18 anni, in gravidanza o allattamento o con disturbi alimentari (l'app resta un diario, kcal a mano); peso obiettivo non sotto un IMC di 18,5; deficit non oltre il 25% del fabbisogno; nessun deficit che porti sotto 1200 kcal al giorno. Il 25% e le 1200 kcal sono ipotesi di prodotto.
+- **Pesata settimanale:** scheda "Il tuo peso" in "Oggi" con ultima pesata, variazione dall'inizio confrontata con quella prevista, chili e settimane che mancano; dopo 7 giorni senza pesata invita a pesarsi. Ogni pesata ricalcola l'obiettivo di kcal. Se il calo è molto più lento del previsto l'app rassicura (il peso oscilla) e suggerisce di parlarne con un professionista, senza proporre tagli più forti.
+
+Prima della pubblicazione: verifica con Legal se il calcolo personalizzato fa rientrare l'app nel regolamento sui dispositivi medici (MDR), DPIA e validazione di formule e soglie da parte di un professionista della nutrizione. Fase successiva: bilancio settimanale e obiettivo adattivo (fase 3).
 
 ## 5. Input multimodale
 

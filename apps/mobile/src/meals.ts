@@ -149,8 +149,8 @@ export function dayGuideText(
       return {
         title: 'Oggi sei un po’ sopra',
         body: noNumbers
-          ? 'Per il resto della giornata scegli piatti leggeri. Nessun recupero: domani si riparte.'
-          : `Circa ${g.overKcal} kcal oltre l’obiettivo. Per il resto della giornata scegli piatti leggeri. Nessun recupero: domani si riparte.`,
+          ? 'Per il resto della giornata scegli piatti leggeri. Domani si riparte: recuperiamo piano, nei prossimi giorni.'
+          : `Circa ${g.overKcal} kcal oltre l’obiettivo. Per il resto della giornata scegli piatti leggeri. Domani si riparte: recuperiamo piano, al massimo 100 kcal al giorno.`,
         tone: 'amber',
       };
     case 'low':

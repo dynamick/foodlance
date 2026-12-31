@@ -93,7 +93,14 @@ function weightGoal(value: unknown): WeightGoal | null {
   if (typeof value !== 'object' || value === null) return null;
   const v = value as Record<string, unknown>;
   return num(v.startKg) && num(v.targetKg) && PACES.includes(v.pace as Pace) && typeof v.startDay === 'string'
-    ? { startKg: v.startKg, targetKg: v.targetKg, pace: v.pace as Pace, startDay: v.startDay }
+    ? {
+        startKg: v.startKg,
+        targetKg: v.targetKg,
+        pace: v.pace as Pace,
+        startDay: v.startDay,
+        ...(typeof v.adjustKcal === 'number' && Number.isFinite(v.adjustKcal) ? { adjustKcal: v.adjustKcal } : {}),
+        ...(typeof v.lastCheckInDay === 'string' ? { lastCheckInDay: v.lastCheckInDay } : {}),
+      }
     : null;
 }
 

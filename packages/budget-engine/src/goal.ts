@@ -49,6 +49,13 @@ export interface WeightGoal {
   pace: Pace;
   /** Local day the goal was set, YYYY-MM-DD. */
   startDay: string;
+  /**
+   * Personal adjustment accepted at a check-in (phase 3), in kcal/day: negative means
+   * a slightly larger deficit. Bounded by ADJUST_LIMIT_KCAL and by the safety limits.
+   */
+  adjustKcal?: number;
+  /** Day of the last check-in answer, so the question is not repeated too often. */
+  lastCheckInDay?: string;
 }
 
 export interface WeighIn {
@@ -118,12 +125,16 @@ export interface GoalKcal {
  * Daily target for a weight-loss goal: need minus the deficit of the chosen pace,
  * reduced by the safety limits. At or below the target weight it is the need itself.
  */
-export function goalDailyKcal(profile: BodyProfile, currentKg: number, goal: Pick<WeightGoal, 'targetKg' | 'pace'>): GoalKcal {
+export function goalDailyKcal(
+  profile: BodyProfile,
+  currentKg: number,
+  goal: Pick<WeightGoal, 'targetKg' | 'pace' | 'adjustKcal'>,
+): GoalKcal {
   const need = dailyNeedKcal(profile, currentKg);
   const maintaining = currentKg <= goal.targetKg;
-  const wanted = maintaining ? 0 : (PACE_KG_PER_WEEK[goal.pace] * KCAL_PER_KG) / 7;
+  const wanted = maintaining ? 0 : (PACE_KG_PER_WEEK[goal.pace] * KCAL_PER_KG) / 7 - (goal.adjustKcal ?? 0);
 
-  let deficit = wanted;
+  let deficit = Math.max(0, wanted);
   let limitedBy: GoalKcal['limitedBy'] = null;
   if (deficit > need * MAX_DEFICIT_SHARE) {
     deficit = need * MAX_DEFICIT_SHARE;

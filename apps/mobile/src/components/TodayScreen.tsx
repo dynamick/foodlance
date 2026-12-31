@@ -7,9 +7,11 @@ import {
   type DayMeal,
   type DaySummary,
   type MealType,
+  type CheckIn,
+  type WeekSummary,
   type WeightProgress,
 } from '@foodlance/budget-engine';
-import { weightCardText } from '../goal';
+import { checkInText, weekCardText, weightCardText } from '../goal';
 import { dayGuideText, dayMealStatusText, formatTime, MEAL_LABELS, mealSlotLabel } from '../meals';
 import { colors, radius } from '../theme';
 
@@ -19,6 +21,12 @@ interface Props {
   /** Null when no weight goal is set. */
   weight: WeightProgress | null;
   onWeighIn: () => void;
+  week: WeekSummary;
+  /** Today's target after the weekly recovery. */
+  todayTargetKcal: number;
+  /** Adaptive-goal proposal, when there is one. */
+  checkIn: CheckIn | null;
+  onAnswerCheckIn: (accept: boolean) => void;
   onOpenGoal: () => void;
   now: Date;
   onClose: () => void;
@@ -29,6 +37,10 @@ interface Props {
   /** Hide kcal figures (settings). */
   noNumbers?: boolean;
 }
+
+const WEEKDAY = ['D', 'L', 'M', 'M', 'G', 'V', 'S'];
+const WEEKDAY_LONG = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
+const VERDICT_LABEL = { inLine: 'in linea', over: 'sopra', low: 'poco', none: 'non registrato', today: 'oggi' } as const;
 
 const TONE_COLOR = { muted: colors.muted, ink: colors.ink, amber: colors.amberInk } as const;
 
@@ -74,7 +86,17 @@ function MealRow({ m, noNumbers }: { m: DayMeal; noNumbers: boolean }) {
  * Figma 07 · Oggi: a calm view of the whole day, one bar per meal. Reached from
  * the meal sheet; the camera stays the home screen.
  */
-export function TodayScreen({ day, guidance, weight, onWeighIn, onOpenGoal, now, onClose, onOpenSettings, currentMeal, onChooseMeal, noNumbers = false }: Props) {
+export function TodayScreen({
+  day,
+  guidance,
+  weight,
+  onWeighIn,
+  onOpenGoal,
+  week,
+  todayTargetKcal,
+  checkIn,
+  onAnswerCheckIn,
+  now, onClose, onOpenSettings, currentMeal, onChooseMeal, noNumbers = false }: Props) {
   // "Apri fotocamera" sits where "Ho finito" was on the after-meal screen. On Android
   // the release of the tap that opened this page reaches the new button too and
   // closes the page at once. A press counts only if its touch started on this page.
@@ -88,6 +110,11 @@ export function TodayScreen({ day, guidance, weight, onWeighIn, onOpenGoal, now,
   }, []);
   const guide = dayGuideText(guidance, currentMeal, noNumbers);
   const weightCard = weight ? weightCardText(weight) : null;
+  const checkInCard = checkIn ? checkInText(checkIn, noNumbers) : null;
+  const weekLabel = week.days
+    .filter((d) => d.verdict !== 'today')
+    .map((d) => `${WEEKDAY_LONG[new Date(`${d.day}T12:00:00`).getDay()]}: ${VERDICT_LABEL[d.verdict]}`)
+    .join(', ');
   const ownTap = (action: () => void) => () => {
     if (!touchStarted.current && !screenReader.current) return;
     action();
@@ -132,6 +159,34 @@ export function TodayScreen({ day, guidance, weight, onWeighIn, onOpenGoal, now,
           <Text style={styles.cardTitle}>{guide.title}</Text>
           {guide.body ? <Text style={styles.cardBody}>{guide.body}</Text> : null}
         </View>
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>La settimana</Text>
+          <View style={styles.dots} accessible accessibilityLabel={weekLabel}>
+            {week.days.map((d) => (
+              <View key={d.day} style={styles.dotCol}>
+                <View style={[styles.weekDot, DOT_STYLE[d.verdict]]} />
+                <Text style={styles.dotDay}>{WEEKDAY[new Date(`${d.day}T12:00:00`).getDay()]}</Text>
+              </View>
+            ))}
+          </View>
+          <Text style={styles.cardBody}>{weekCardText(week, todayTargetKcal, noNumbers)}</Text>
+        </View>
+
+        {checkInCard ? (
+          <View style={[styles.card, styles.cardAmber]}>
+            <Text style={styles.cardTitle}>{checkInCard.title}</Text>
+            <Text style={styles.cardBody}>{checkInCard.body}</Text>
+            <View style={styles.cardActions}>
+              <Pressable accessibilityRole="button" hitSlop={8} onPress={ownTap(() => onAnswerCheckIn(true))}>
+                <Text style={styles.cardAction}>{checkInCard.yes}</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" hitSlop={8} onPress={ownTap(() => onAnswerCheckIn(false))}>
+                <Text style={styles.cardLink}>Lascio così</Text>
+              </Pressable>
+            </View>
+          </View>
+        ) : null}
+
         {weight ? (
           <View style={styles.card} accessible={false}>
             <Text style={styles.cardTitle}>{weightCard?.title}</Text>
@@ -187,6 +242,15 @@ export function TodayScreen({ day, guidance, weight, onWeighIn, onOpenGoal, now,
   );
 }
 
+// Week dots: green in line, amber over, outlined when light, empty when not logged.
+const DOT_STYLE = {
+  inLine: { backgroundColor: colors.green },
+  over: { backgroundColor: colors.amber },
+  low: { borderWidth: 2, borderColor: colors.green },
+  none: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.muted },
+  today: { borderWidth: 2, borderColor: colors.ink },
+} as const;
+
 const styles = StyleSheet.create({
   screen: {
     position: 'absolute',
@@ -210,6 +274,10 @@ const styles = StyleSheet.create({
   cardAmber: { backgroundColor: '#FBEFD9' },
   cardTitle: { color: colors.ink, fontSize: 18, fontWeight: '700' },
   cardBody: { color: colors.ink, fontSize: 15, lineHeight: 21 },
+  dots: { flexDirection: 'row', justifyContent: 'space-between', marginVertical: 4 },
+  dotCol: { alignItems: 'center', gap: 4 },
+  weekDot: { width: 18, height: 18, borderRadius: 9 },
+  dotDay: { color: colors.muted, fontSize: 12 },
   cardActions: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 },
   cardAction: { color: colors.primary, fontSize: 16, fontWeight: '700', marginTop: 4 },
   cardLink: { color: colors.primary, fontSize: 15, fontWeight: '600' },

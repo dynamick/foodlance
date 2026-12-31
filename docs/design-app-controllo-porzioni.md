@@ -148,7 +148,15 @@ Le soglie (10%, 5%, 75%, 30%) sono ipotesi di prodotto, da validare con un profe
 - **Limiti di sicurezza:** niente obiettivo per minori di 18 anni, in gravidanza o allattamento o con disturbi alimentari (l'app resta un diario, kcal a mano); peso obiettivo non sotto un IMC di 18,5; deficit non oltre il 25% del fabbisogno; nessun deficit che porti sotto 1200 kcal al giorno. Il 25% e le 1200 kcal sono ipotesi di prodotto.
 - **Pesata settimanale:** scheda "Il tuo peso" in "Oggi" con ultima pesata, variazione dall'inizio confrontata con quella prevista, chili e settimane che mancano; dopo 7 giorni senza pesata invita a pesarsi. Ogni pesata ricalcola l'obiettivo di kcal. Se il calo è molto più lento del previsto l'app rassicura (il peso oscilla) e suggerisce di parlarne con un professionista, senza proporre tagli più forti.
 
-Prima della pubblicazione: verifica con Legal se il calcolo personalizzato fa rientrare l'app nel regolamento sui dispositivi medici (MDR), DPIA e validazione di formule e soglie da parte di un professionista della nutrizione. Fase successiva: bilancio settimanale e obiettivo adattivo (fase 3).
+Prima della pubblicazione: verifica con Legal se il calcolo personalizzato fa rientrare l'app nel regolamento sui dispositivi medici (MDR), DPIA e validazione di formule e soglie da parte di un professionista della nutrizione. 
+
+### 4.4 Guida (fase 3): settimana e obiettivo adattivo
+
+- **La settimana** (scheda in "Oggi"): gli ultimi 7 giorni come pallini (in linea, sopra, poco, non registrato, oggi) e quanti giorni registrati sono in linea. I giorni passati si confrontano con l'obiettivo di oggi, perché l'obiettivo non è salvato giorno per giorno: è un'approssimazione.
+- **Recupero lento:** se negli ultimi 6 giorni registrati si è mangiato più del previsto, l'obiettivo di oggi scende di un terzo dell'eccesso, al massimo 100 kcal, mai sotto 1200 kcal. Niente digiuni o pasti saltati. Un eccesso e un difetto nella stessa settimana si compensano.
+- **Obiettivo adattivo:** confrontando l'ultima pesata con una di almeno 3 settimane prima, se il calo è meno della metà del previsto l'app propone di abbassare l'obiettivo di 100 kcal (dopo aver ricordato di registrare tutti i piatti); se è più di 1,5 volte il previsto propone di alzarlo di 100 kcal. È sempre una proposta, con "Lascio così"; la risposta vale 3 settimane; l'aggiustamento totale resta entro ±200 kcal e dentro i limiti di sicurezza della fase 2.
+
+Tutte le soglie sono ipotesi di prodotto da validare. Il riepilogo serale come notifica richiede un modulo nativo (nuova build EAS) e un permesso: rimandato.
 
 ## 5. Input multimodale
 

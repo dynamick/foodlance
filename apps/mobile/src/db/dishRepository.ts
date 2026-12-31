@@ -66,3 +66,28 @@ export async function upsertDish(db: SQLiteDatabase, dish: Dish): Promise<void> 
 export async function deleteDish(db: SQLiteDatabase, id: string): Promise<void> {
   await db.runAsync('DELETE FROM dishes WHERE id = ?', id);
 }
+
+/**
+ * kcal eaten per local day over the `days` days before `today` (today excluded),
+ * as midpoints of the estimates, for the weekly balance.
+ */
+export async function loadPastDayTotals(
+  db: SQLiteDatabase,
+  days: number,
+  today: Date = new Date(),
+): Promise<{ day: string; eatenKcal: number }[]> {
+  const to = startOfLocalDay(today);
+  const from = new Date(today.getFullYear(), today.getMonth(), today.getDate() - days).getTime();
+  const rows = await db.getAllAsync<{ kcal_min: number; kcal_max: number; eaten_at: number }>(
+    'SELECT kcal_min, kcal_max, eaten_at FROM dishes WHERE eaten_at >= ? AND eaten_at < ?',
+    from,
+    to,
+  );
+  const totals = new Map<string, number>();
+  for (const r of rows) {
+    const d = new Date(r.eaten_at);
+    const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    totals.set(day, (totals.get(day) ?? 0) + Math.round((r.kcal_min + r.kcal_max) / 2));
+  }
+  return [...totals].map(([day, eatenKcal]) => ({ day, eatenKcal }));
+}

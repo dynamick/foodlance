@@ -5,6 +5,11 @@ import {
   kcalMidpoint,
   dayGuidance,
   summarizeDay,
+  summarizeWeek,
+  goalCheckIn,
+  PACE_KG_PER_WEEK,
+  ADJUST_STEP_KCAL,
+  ADJUST_LIMIT_KCAL,
   weightProgress,
   summarizeMeal,
   type KcalRange,
@@ -27,7 +32,8 @@ import { formatKg, goalTargetKcal, localDay } from '../goal';
 import { MEAL_LABELS, mealGuideText } from '../meals';
 import { useMealStore } from '../state/mealStore';
 import { useWeightStore } from '../state/weightStore';
-import { useSettings } from '../state/settingsStore';
+import { usePastDayTotals } from '../hooks/usePastDayTotals';
+import { DAILY_TARGET_MIN, useSettings } from '../state/settingsStore';
 import { eraseAllData } from '../db/database';
 import { colors, radius } from '../theme';
 import { estimatePlate, type PlateEstimate } from '../vision/estimatePlate';
@@ -77,12 +83,22 @@ export function CameraHomeScreen() {
   const mealChoice = settings.mealChoice;
   const currentMeal =
     mealChoice && mealChoice.day === today && mealChoice.autoMeal === autoMeal ? mealChoice.meal : autoMeal;
-  const summary = summarizeMeal(todayDishes, currentMeal, dailyTargetKcal);
-  const day = summarizeDay(todayDishes, currentMeal, dailyTargetKcal);
-  const guidance = dayGuidance(day, dailyTargetKcal);
+  // Weekly balance (phase 3): an excess of the last days lowers today's target a little.
+  const [eraseCount, setEraseCount] = useState(0);
+  const pastTotals = usePastDayTotals(today, eraseCount);
+  const todayEaten = todayDishes.reduce((sum, d) => sum + kcalMidpoint(d.kcal), 0);
+  const week = summarizeWeek(pastTotals, today, todayEaten, dailyTargetKcal);
+  const targetKcal = Math.max(DAILY_TARGET_MIN, dailyTargetKcal - week.recoveryKcal);
+  const summary = summarizeMeal(todayDishes, currentMeal, targetKcal);
+  const day = summarizeDay(todayDishes, currentMeal, targetKcal);
+  const guidance = dayGuidance(day, targetKcal);
   const { weighIns, addWeighIn, clearWeighIns } = useWeightStore();
   const weightGoal = settings.weightGoal;
   const weight = weightGoal ? weightProgress(weightGoal, weighIns, today) : null;
+  const checkIn =
+    weightGoal && settings.profile
+      ? goalCheckIn(weightGoal, weighIns, today, PACE_KG_PER_WEEK[weightGoal.pace])
+      : null;
   const mealDishes = useMemo(
     () => todayDishes.filter((d) => d.meal === currentMeal).reverse(),
     [todayDishes, currentMeal],
@@ -172,8 +188,8 @@ export function CameraHomeScreen() {
     const what = noNumbers ? dish.name : `${dish.name}, circa ${kcalMidpoint(kcal)} kcal`;
     // The guide's verdict on the meal, with this dish included (the store updates later).
     const after = [...todayDishes, dish];
-    const meal = summarizeMeal(after, currentMeal, dailyTargetKcal);
-    const next = dayGuidance(summarizeDay(after, currentMeal, dailyTargetKcal), dailyTargetKcal).next;
+    const meal = summarizeMeal(after, currentMeal, targetKcal);
+    const next = dayGuidance(summarizeDay(after, currentMeal, targetKcal), targetKcal).next;
     const guide = mealGuideText(currentMeal, meal.eatenKcal, meal.plannedKcal, next, noNumbers);
     const lines = [`Registrato: ${what}`];
     if (guide) lines.push(guide.text);
@@ -230,6 +246,23 @@ export function CameraHomeScreen() {
     }
   };
 
+  // The answer is remembered for 3 weeks either way; "yes" moves the target by one step.
+  const answerCheckIn = (accept: boolean) => {
+    const { profile } = settings;
+    if (!checkIn || !weightGoal || !profile) return;
+    const adjust = (weightGoal.adjustKcal ?? 0) + (accept ? (checkIn.kind === 'slower' ? -ADJUST_STEP_KCAL : ADJUST_STEP_KCAL) : 0);
+    const goal = {
+      ...weightGoal,
+      adjustKcal: Math.max(-ADJUST_LIMIT_KCAL, Math.min(ADJUST_LIMIT_KCAL, adjust)),
+      lastCheckInDay: today,
+    };
+    setSetting('weightGoal', goal);
+    if (!accept) return;
+    const target = goalTargetKcal(profile, goal, weighIns[0]?.kg ?? goal.startKg);
+    setSetting('dailyTargetKcal', target);
+    showToast(noNumbers ? 'Obiettivo aggiornato' : `Obiettivo aggiornato: circa ${target} kcal al giorno`);
+  };
+
   const openGoal = (from: 'day' | 'settings') => {
     setGoalFrom(from);
     setPage('goal');
@@ -239,6 +272,7 @@ export function CameraHomeScreen() {
     await eraseAllData();
     clearDishes();
     clearWeighIns();
+    setEraseCount((n) => n + 1);
     resetSettings();
     setToast(null);
     setStill(null);
@@ -371,6 +405,10 @@ export function CameraHomeScreen() {
           onClose={closePage}
           onOpenSettings={() => setPage('settings')}
           weight={weight}
+          week={week}
+          todayTargetKcal={targetKcal}
+          checkIn={checkIn}
+          onAnswerCheckIn={answerCheckIn}
           onWeighIn={() => setWeighing(true)}
           onOpenGoal={() => openGoal('day')}
         />

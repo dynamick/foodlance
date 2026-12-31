@@ -14,6 +14,7 @@ packages/budget-engine    Logica condivisa: budget per pasto, porzione, fasce or
 services/api              API Node.js + TypeScript (Fastify)
 supabase/migrations       Schema Postgres con row level security
 docs/                     Documenti di design e architettura
+site/                     Mini-sito statico pubblicato su GitHub Pages (workflow .github/workflows/pages.yml)
 ```
 
 ## Requisiti

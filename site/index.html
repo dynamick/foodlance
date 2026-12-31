@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Foodlance · La porzione giusta, prima del primo morso</title>
+  <meta name="description" content="Foodlance è un'app mobile per il controllo delle porzioni: inquadri il piatto e ti suggerisce quanto mangiarne, prima di iniziare. Senza moduli, senza giudizi, con i dati sul tuo telefono.">
+  <meta name="theme-color" content="#faf9f5">
+  <meta property="og:title" content="Foodlance · La porzione giusta, prima del primo morso">
+  <meta property="og:description" content="Inquadri il piatto e Foodlance ti suggerisce quanto mangiarne, prima di iniziare.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="assets/icon.png">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Vai al contenuto</a>
+
+  <header class="nav" id="top">
+    <div class="container nav__inner">
+      <a class="brand" href="#top" aria-label="Foodlance, torna all'inizio">
+        <img src="assets/icon.png" alt="" width="32" height="32">
+        Foodlance
+      </a>
+      <nav aria-label="Sezioni">
+        <ul class="nav__links">
+          <li class="nav__section"><a class="pill" href="#scopo">Scopo</a></li>
+          <li class="nav__section"><a class="pill" href="#funzioni">Funzioni</a></li>
+          <li class="nav__section"><a class="pill" href="#come-funziona">Come funziona</a></li>
+          <li class="nav__section"><a class="pill" href="#privacy">Privacy</a></li>
+          <li><a class="pill pill--dark" href="https://github.com/dynamick/foodlance">GitHub</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+
+    <!-- Hero statement: a sans lead phrase that flows into a serif sentence. -->
+    <section class="hero">
+      <div class="container">
+        <h1 class="statement">
+          <b>Quanto posso mangiarne?</b>
+          <span>Foodlance te lo dice prima del primo morso. Inquadri il piatto e l'app ti suggerisce la porzione giusta per questo pasto, senza moduli da compilare e senza giudizi.</span>
+        </h1>
+        <div class="actions">
+          <a class="btn btn--primary" href="#come-funziona">Scopri come funziona</a>
+          <a class="btn btn--secondary" href="https://github.com/dynamick/foodlance">Vedi il codice su GitHub</a>
+        </div>
+        <p class="hero__meta">Progetto personale in sviluppo · Non ancora disponibile sugli store</p>
+      </div>
+    </section>
+
+    <!-- Dark showcase band with an illustrative phone screen. -->
+    <section class="band--dark showcase" aria-labelledby="showcase-title">
+      <div class="container showcase__grid">
+        <div>
+          <p class="label">Una foto, una decisione</p>
+          <h2 id="showcase-title">Decidi prima.<br>Non pesare dopo.</h2>
+          <ol class="showcase__steps">
+            <li><span class="num">01</span><span><strong>Fotografa</strong>Inquadri il piatto che stai per mangiare.</span></li>
+            <li><span class="num">02</span><span><strong>Registra il piatto</strong>Leggi la porzione consigliata e la salvi con un tocco.</span></li>
+            <li><span class="num">03</span><span><strong>Ne hai lasciato?</strong>Facoltativo: dici quanto ne hai mangiato davvero.</span></li>
+          </ol>
+          <p class="showcase__note">Schermata illustrativa, valori di esempio.</p>
+        </div>
+
+        <div class="phone" role="img" aria-label="Schermata dell'app: piatto di pasta al pomodoro riconosciuto, il consiglio è di mangiarne il 75 per cento, con il pulsante Registra il piatto.">
+          <div class="phone__screen" aria-hidden="true">
+            <div class="phone__chip">Passo 2 di 2 · Controlla e registra</div>
+            <svg class="phone__plate" viewBox="0 0 200 200">
+              <circle cx="100" cy="100" r="92" fill="#f4f1ea"/>
+              <circle cx="100" cy="100" r="74" fill="#e9e4d8"/>
+              <circle cx="100" cy="100" r="62" fill="#e6773a"/>
+              <path d="M100 100 L100 38 A62 62 0 1 1 38 100 Z" fill="#3bb273" opacity="0.9"/>
+              <circle cx="100" cy="100" r="62" fill="none" stroke="#ffffff" stroke-width="3" stroke-dasharray="4 6" opacity="0.7"/>
+              <g fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity="0.85">
+                <path d="M8 40 V8 H40"/><path d="M160 8 H192 V40"/><path d="M192 160 V192 H160"/><path d="M40 192 H8 V160"/>
+              </g>
+            </svg>
+            <div class="phone__sheet">
+              <p class="phone__dish">Pasta al pomodoro</p>
+              <p class="phone__muted">Stima per questo piatto · 480–560 kcal</p>
+              <p class="phone__headline">Mangia il 75% del piatto</p>
+              <span class="phone__badge">Porzione consigliata</span>
+              <div class="phone__cta">Registra il piatto</div>
+              <div class="phone__ghost">Rifai la foto</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Purpose -->
+    <section class="section" id="scopo" aria-labelledby="scopo-title">
+      <div class="container">
+        <div class="section__head">
+          <p class="label">Lo scopo</p>
+          <p class="statement" id="scopo-title">
+            <b>La decisione si prende a tavola.</b>
+            <span>Quasi tutte le app per il peso chiedono di scrivere cosa hai mangiato, dopo. Foodlance sposta l'aiuto nel momento in cui conta: davanti al piatto, prima di iniziare.</span>
+          </p>
+        </div>
+
+        <div class="cards">
+          <article class="card">
+            <div class="meta-row"><span class="dots" aria-hidden="true">···</span>Il problema</div>
+            <h3>Il diario alimentare stanca</h3>
+            <p>Cercare ogni alimento, pesarlo, scriverlo: dopo qualche settimana è facile lasciar perdere. E quando lo scrivi, il piatto è già finito.</p>
+          </article>
+          <article class="card">
+            <div class="meta-row"><span class="dots" aria-hidden="true">···</span>L'idea</div>
+            <h3>Un consiglio, prima del morso</h3>
+            <p>Una foto basta per sapere quanta parte del piatto rientra nel budget del pasto. Il resto lo calcola l'app, tenendo conto di quello che hai già mangiato oggi.</p>
+          </article>
+          <article class="card">
+            <div class="meta-row"><span class="dots" aria-hidden="true">···</span>Il tono</div>
+            <h3>Una guida, non un giudice</h3>
+            <p>Niente rosso e niente sensi di colpa: un semaforo morbido verde o ambra, un 👍 quando sei in linea e, quando sei sopra, un consiglio pratico per il pasto successivo.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section class="section section--tight-top" id="funzioni" aria-labelledby="funzioni-title">
+      <div class="container">
+        <div class="section__head">
+          <p class="label">Funzioni · 8</p>
+          <h2 class="heading" id="funzioni-title">Cosa fa Foodlance</h2>
+        </div>
+
+        <div class="features">
+          <article class="feature">
+            <div class="art" aria-hidden="true">
+              <svg viewBox="0 0 240 180" preserveAspectRatio="xMidYMid slice">
+                <rect width="240" height="180" fill="#dcefe5"/>
+                <circle cx="120" cy="90" r="50" fill="#faf9f5"/>
+                <circle cx="120" cy="90" r="38" fill="#f2a93b"/>
+                <circle cx="108" cy="80" r="9" fill="#3bb273"/>
+                <circle cx="133" cy="98" r="7" fill="#2f8f6b"/>
+                <g fill="none" stroke="#2f8f6b" stroke-width="6" stroke-linecap="round">
+                  <path d="M52 52 V28 H76"/><path d="M164 28 H188 V52"/><path d="M188 128 V152 H164"/><path d="M76 152 H52 V128"/>
+                </g>
+              </svg>
+            </div>
+            <h3>Una foto, nessun modulo</h3>
+            <p>Inquadri il piatto e l'app lo riconosce sul telefono. Se non è sicura ti propone alternative da toccare.</p>
+          </article>
+
+          <article class="feature">
+            <div class="art" aria-hidden="true">
+              <svg viewBox="0 0 240 180" preserveAspectRatio="xMidYMid slice">
+                <rect width="240" height="180" fill="#fcebcb"/>
+                <circle cx="120" cy="90" r="58" fill="#faf9f5"/>
+                <circle cx="120" cy="90" r="44" fill="#f2a93b"/>
+                <path d="M120 90 L120 46 A44 44 0 1 1 76 90 Z" fill="#2f8f6b"/>
+              </svg>
+            </div>
+            <h3>La porzione, prima di mangiare</h3>
+            <p>Ti dice quanta parte del piatto prendere, per esempio "mangia il 75%", con un semaforo verde o ambra.</p>
+          </article>
+
+          <article class="feature">
+            <div class="art" aria-hidden="true">
+              <svg viewBox="0 0 240 180" preserveAspectRatio="xMidYMid slice">
+                <rect width="240" height="180" fill="#e8e6dc"/>
+                <g>
+                  <rect x="40" y="40" width="160" height="14" rx="7" fill="#faf9f5"/>
+                  <rect x="40" y="40" width="120" height="14" rx="7" fill="#2f8f6b"/>
+                  <rect x="40" y="68" width="160" height="14" rx="7" fill="#faf9f5"/>
+                  <rect x="40" y="68" width="150" height="14" rx="7" fill="#3bb273"/>
+                  <rect x="40" y="96" width="160" height="14" rx="7" fill="#faf9f5"/>
+                  <rect x="40" y="96" width="60" height="14" rx="7" fill="#f2a93b"/>
+                  <rect x="40" y="124" width="160" height="14" rx="7" fill="#faf9f5"/>
+                </g>
+              </svg>
+            </div>
+            <h3>Un budget che si adatta</h3>
+            <p>Le calorie del giorno si dividono tra i pasti e si ridistribuiscono in base a quello che hai già mangiato.</p>
+          </article>
+
+          <article class="feature">
+            <div class="art" aria-hidden="true">
+              <svg viewBox="0 0 240 180" preserveAspectRatio="xMidYMid slice">
+                <rect width="240" height="180" fill="#2f8f6b"/>
+                <rect x="60" y="56" width="120" height="68" rx="34" fill="#1f6b50"/>
+                <circle cx="94" cy="90" r="22" fill="#3bb273"/>
+                <circle cx="146" cy="90" r="22" fill="#f2a93b" opacity="0.55"/>
+              </svg>
+            </div>
+            <h3>Una guida per ogni pasto</h3>
+            <p>Un giudizio su ogni pasto e sulla giornata: in linea, un po' sopra, oppure "hai mangiato poco".</p>
+          </article>
+
+          <article class="feature">
+            <div class="art" aria-hidden="true">
+              <svg viewBox="0 0 240 180" preserveAspectRatio="xMidYMid slice">
+                <rect width="240" height="180" fill="#fcebcb"/>
+                <line x1="30" y1="132" x2="210" y2="132" stroke="#7a4e00" stroke-width="2" stroke-dasharray="6 6" opacity="0.5"/>
+                <path d="M34 48 C70 56 90 80 120 92 S180 120 206 128" fill="none" stroke="#2f8f6b" stroke-width="6" stroke-linecap="round"/>
+                <circle cx="34" cy="48" r="8" fill="#2f8f6b"/>
+                <circle cx="120" cy="92" r="8" fill="#2f8f6b"/>
+                <circle cx="206" cy="128" r="10" fill="#faf9f5" stroke="#f2a93b" stroke-width="5"/>
+              </svg>
+            </div>
+            <h3>Verso il tuo peso, con calma</h3>
+            <p>Imposti un obiettivo e l'app calcola le calorie entro limiti di sicurezza, con una pesata a settimana.</p>
+          </article>
+
+          <article class="feature">
+            <div class="art" aria-hidden="true">
+              <svg viewBox="0 0 240 180" preserveAspectRatio="xMidYMid slice">
+                <rect width="240" height="180" fill="#dcefe5"/>
+                <g>
+                  <circle cx="48" cy="60" r="11" fill="#2f8f6b"/><circle cx="72" cy="60" r="11" fill="#2f8f6b"/><circle cx="96" cy="60" r="11" fill="#f2a93b"/><circle cx="120" cy="60" r="11" fill="#2f8f6b"/><circle cx="144" cy="60" r="11" fill="#2f8f6b"/><circle cx="168" cy="60" r="11" fill="#2f8f6b"/><circle cx="192" cy="60" r="11" fill="#f2a93b"/>
+                  <circle cx="48" cy="90" r="11" fill="#2f8f6b"/><circle cx="72" cy="90" r="11" fill="#2f8f6b"/><circle cx="96" cy="90" r="11" fill="#2f8f6b"/><circle cx="120" cy="90" r="11" fill="#f2a93b"/><circle cx="144" cy="90" r="11" fill="#2f8f6b"/><circle cx="168" cy="90" r="11" fill="#2f8f6b"/><circle cx="192" cy="90" r="11" fill="#2f8f6b"/>
+                  <circle cx="48" cy="120" r="11" fill="#2f8f6b"/><circle cx="72" cy="120" r="11" fill="#2f8f6b"/><circle cx="96" cy="120" r="11" fill="#2f8f6b"/><circle cx="120" cy="120" r="11" fill="#faf9f5"/><circle cx="144" cy="120" r="11" fill="#faf9f5"/><circle cx="168" cy="120" r="11" fill="#faf9f5"/><circle cx="192" cy="120" r="11" fill="#faf9f5"/>
+                </g>
+              </svg>
+            </div>
+            <h3>La visione d'insieme</h3>
+            <p>La settimana in corso, le ultime 12 settimane e il percorso verso l'obiettivo, con una stima del mese di arrivo.</p>
+          </article>
+
+          <article class="feature">
+            <div class="art" aria-hidden="true">
+              <svg viewBox="0 0 240 180" preserveAspectRatio="xMidYMid slice">
+                <rect width="240" height="180" fill="#e8e6dc"/>
+                <rect x="44" y="52" width="152" height="76" rx="18" fill="#faf9f5"/>
+                <rect x="60" y="70" width="40" height="40" rx="10" fill="#2f8f6b"/>
+                <rect x="114" y="74" width="66" height="10" rx="5" fill="#30302e"/>
+                <rect x="114" y="94" width="46" height="10" rx="5" fill="#b0aea5"/>
+              </svg>
+            </div>
+            <h3>Promemoria discreti</h3>
+            <p>Un riepilogo la sera e un invito alla pesata settimanale. Spenti di default, con testi che non mostrano né calorie né peso.</p>
+          </article>
+
+          <article class="feature">
+            <div class="art" aria-hidden="true">
+              <svg viewBox="0 0 240 180" preserveAspectRatio="xMidYMid slice">
+                <rect width="240" height="180" fill="#1f2b26"/>
+                <path d="M96 84 V68 a24 24 0 0 1 48 0 V84" fill="none" stroke="#3bb273" stroke-width="10" stroke-linecap="round"/>
+                <rect x="82" y="82" width="76" height="58" rx="12" fill="#3bb273"/>
+                <circle cx="120" cy="106" r="7" fill="#1f2b26"/>
+                <rect x="116" y="108" width="8" height="16" rx="4" fill="#1f2b26"/>
+              </svg>
+            </div>
+            <h3>I tuoi dati restano tuoi</h3>
+            <p>Foto mai salvate né inviate, riconoscimento sul telefono, database cifrato. Nessun account da creare.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- How it works -->
+    <section class="section section--tight-top" id="come-funziona" aria-labelledby="come-title">
+      <div class="container how">
+        <div class="how__intro">
+          <p class="label">Come funziona</p>
+          <h2 class="heading" id="come-title">Due passi davanti al piatto, uno facoltativo dopo</h2>
+          <p class="lead">Il flusso è pensato per durare pochi secondi. Tutto il resto, dal budget alla guida, lo calcola l'app in background.</p>
+        </div>
+
+        <ol class="steps">
+          <li class="step">
+            <span class="step__num">01</span>
+            <div>
+              <h3>Fotografa</h3>
+              <p>Apri l'app e inquadri il piatto. Il riconoscimento avviene sul telefono con due modelli: uno per i piatti, uno per frutta, pane, vino e caffè. La foto resta in memoria il tempo necessario e non viene mai salvata né inviata.</p>
+            </div>
+          </li>
+          <li class="step">
+            <span class="step__num">02</span>
+            <div>
+              <h3>Controlla e registra</h3>
+              <p>Vedi il nome del piatto, una stima delle calorie e quanta parte mangiarne per restare nel budget del pasto. Se il riconoscimento è incerto, tocchi l'alternativa giusta. "Registra il piatto" lo salva nel pasto in corso; "Rifai la foto" ricomincia.</p>
+            </div>
+          </li>
+          <li class="step">
+            <span class="step__num">03</span>
+            <div>
+              <h3>Ne hai lasciato? <span class="tag">Facoltativo</span></h3>
+              <p>A fine pasto puoi dire quanto ne hai mangiato davvero: tutto, tre quarti, metà o un quarto. Se non rispondi, conta la porzione consigliata.</p>
+            </div>
+          </li>
+          <li class="step">
+            <span class="step__num">04</span>
+            <div>
+              <h3>Oggi</h3>
+              <p>Una schermata riassume la giornata: un giudizio sui pasti, la settimana, il peso se hai un obiettivo. Il pasto in corso si sceglie in base all'orario, e lo puoi cambiare con un tocco se hai pranzato tardi.</p>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Under the hood -->
+    <section class="section section--tight-top" aria-labelledby="dietro-title">
+      <div class="container">
+        <div class="section__head">
+          <p class="label">Dietro le quinte</p>
+          <h2 class="heading" id="dietro-title">Come ragiona l'app</h2>
+        </div>
+        <dl class="specs">
+          <div class="spec">
+            <dt>Riconoscimento del piatto</dt>
+            <dd>Sul dispositivo, con un modello per i piatti (Google AIY food) e MobileNet V3 per gli alimenti singoli. Nessuna connessione necessaria.</dd>
+          </div>
+          <div class="spec">
+            <dt>Stima delle calorie</dt>
+            <dd>Da una tabella di valori USDA FNDDS, oggi con 42 voci, espressa come forbice indicativa e non come valore esatto.</dd>
+          </div>
+          <div class="spec">
+            <dt>Budget per pasto</dt>
+            <dd>Un motore di calcolo (<code>budget-engine</code>) divide l'obiettivo giornaliero tra i pasti, tiene conto di quanto hai già mangiato e recupera un eccesso piano: al massimo 100 kcal in meno al giorno.</dd>
+          </div>
+          <div class="spec">
+            <dt>Obiettivo di peso</dt>
+            <dd>Con il tuo consenso esplicito, calcolato con la formula di Mifflin-St Jeor e limiti di sicurezza: mai sotto 1200 kcal, deficit massimo del 25%, peso obiettivo non sotto un IMC di 18,5. Non disponibile per minori, in gravidanza, in allattamento o con disturbi alimentari.</dd>
+          </div>
+          <div class="spec">
+            <dt>Obiettivo che si adatta</dt>
+            <dd>Dopo almeno tre settimane di pesate, se il peso scende molto più piano o più in fretta del previsto, l'app propone di correggere l'obiettivo di 100 kcal. Decidi sempre tu.</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <!-- Privacy (dark band) -->
+    <section class="band--dark section" id="privacy" aria-labelledby="privacy-title">
+      <div class="container">
+        <div class="section__head">
+          <p class="label">Privacy</p>
+          <p class="statement" id="privacy-title">
+            <b>Quello che mangi resta sul tuo telefono.</b>
+            <span>Foodlance è progettata per funzionare senza server e senza account.</span>
+          </p>
+        </div>
+        <div class="columns">
+          <div class="column">
+            <h3>Foto mai salvate</h3>
+            <p>L'immagine serve solo a riconoscere il piatto e resta in memoria per pochi istanti. Non finisce nella galleria e non viene inviata.</p>
+          </div>
+          <div class="column">
+            <h3>Riconoscimento sul telefono</h3>
+            <p>I modelli girano sul dispositivo: il piatto viene riconosciuto anche senza connessione.</p>
+          </div>
+          <div class="column">
+            <h3>Database cifrato</h3>
+            <p>Piatti e pesate sono salvati in un database cifrato con una chiave conservata nel portachiavi sicuro del telefono.</p>
+          </div>
+          <div class="column">
+            <h3>Cancelli tutto con un tocco</h3>
+            <p>Dalle Impostazioni cancelli database e chiave. Togliendo l'obiettivo di peso si cancellano anche le pesate.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section" aria-labelledby="faq-title">
+      <div class="container">
+        <div class="section__head">
+          <p class="label">Domande frequenti</p>
+          <h2 class="heading" id="faq-title">Prima di provarla</h2>
+        </div>
+        <div class="faq">
+          <details>
+            <summary>È un'app medica o un piano dietetico?</summary>
+            <p>No. Foodlance dà indicazioni pratiche sulle porzioni. Le stime sono indicative e non sostituiscono il parere di un professionista; le soglie che usa sono ipotesi di prodotto ancora da validare.</p>
+          </details>
+          <details>
+            <summary>Quanto sono precise le calorie?</summary>
+            <p>Sono stime: l'app riconosce il piatto da una foto e usa valori medi di riferimento, per questo mostra una forbice e non un numero esatto. Servono a decidere la porzione, non a contare ogni caloria.</p>
+          </details>
+          <details>
+            <summary>Quali piatti riconosce?</summary>
+            <p>I piatti più comuni. La tabella delle calorie oggi copre 42 voci e verrà ampliata; quando il riconoscimento è incerto l'app propone alternative da toccare oppure una stima generica.</p>
+          </details>
+          <details>
+            <summary>Dove posso scaricarla?</summary>
+            <p>Non è ancora sugli store. Il codice è pubblico su GitHub e chi sviluppa può provarla con una development build, seguendo le istruzioni del README.</p>
+          </details>
+          <details>
+            <summary>Con che licenza è distribuito il codice?</summary>
+            <p>Apache 2.0 con la condizione Commons Clause: puoi usare, studiare e modificare il codice, ma non venderlo. È una licenza source-available, non open source secondo la definizione dell'Open Source Initiative.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- Status -->
+    <section class="section section--tight-top">
+      <div class="container">
+        <div class="status">
+          <div>
+            <span class="badge-new">In sviluppo</span>
+            <h3>Segui il progetto su GitHub</h3>
+            <p>App React Native con Expo per iOS e Android. Il motore di calcolo è testato; riconoscimento, guida e obiettivo di peso sono in prova su build di sviluppo.</p>
+          </div>
+          <a class="btn btn--primary" href="https://github.com/dynamick/foodlance">Apri il repository</a>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="band--dark footer">
+    <div class="container">
+      <div class="footer__grid">
+        <div>
+          <a class="brand" href="#top">
+            <img src="assets/icon.png" alt="" width="32" height="32">
+            Foodlance
+          </a>
+          <p class="footer__tagline">La porzione in equilibrio.</p>
+        </div>
+        <ul class="footer__links">
+          <li><a href="https://github.com/dynamick/foodlance">Codice sorgente <span aria-hidden="true">→</span></a></li>
+          <li><a href="https://github.com/dynamick/foodlance/blob/main/docs/design-app-controllo-porzioni.md">Documento di design <span aria-hidden="true">→</span></a></li>
+          <li><a href="https://github.com/dynamick/foodlance/blob/main/LICENSE">Licenza <span aria-hidden="true">→</span></a></li>
+          <li><a href="https://github.com/dynamick/foodlance/blob/main/THIRD_PARTY_NOTICES.md">Componenti di terze parti <span aria-hidden="true">→</span></a></li>
+        </ul>
+      </div>
+      <div class="footer__legal">
+        <p>Le stime sono indicative e non sostituiscono il parere di un medico o di un nutrizionista.</p>
+        <p>Testi del sito redatti con l'assistenza di un'intelligenza artificiale.</p>
+        <p>© 2026 Foodlance · Apache 2.0 + Commons Clause</p>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Show the header rule only once the page has scrolled.
+    const nav = document.querySelector('.nav');
+    const onScroll = () => nav.classList.toggle('is-scrolled', window.scrollY > 8);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  </script>
+</body>
+</html>

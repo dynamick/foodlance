@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { AccessibilityInfo, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import type { DayMeal, DaySummary } from '@foodlance/budget-engine';
+import { MEAL_TYPES, type DayMeal, type DaySummary, type MealType } from '@foodlance/budget-engine';
 import { dayMealStatusText, formatTime, MEAL_LABELS, mealSlotLabel } from '../meals';
 import { colors, radius } from '../theme';
 
@@ -9,6 +9,9 @@ interface Props {
   now: Date;
   onClose: () => void;
   onOpenSettings: () => void;
+  /** The meal in progress: chosen by the clock unless the user picked another one. */
+  currentMeal: MealType;
+  onChooseMeal: (meal: MealType) => void;
   /** Hide kcal figures (settings). */
   noNumbers?: boolean;
 }
@@ -54,7 +57,7 @@ function MealRow({ m, noNumbers }: { m: DayMeal; noNumbers: boolean }) {
  * Figma 07 · Oggi: a calm view of the whole day, one bar per meal. Reached from
  * the meal sheet; the camera stays the home screen.
  */
-export function TodayScreen({ day, now, onClose, onOpenSettings, noNumbers = false }: Props) {
+export function TodayScreen({ day, now, onClose, onOpenSettings, currentMeal, onChooseMeal, noNumbers = false }: Props) {
   // "Apri fotocamera" sits where "Ho finito" was on the after-meal screen. On Android
   // the release of the tap that opened this page reaches the new button too and
   // closes the page at once. A press counts only if its touch started on this page.
@@ -103,6 +106,27 @@ export function TodayScreen({ day, now, onClose, onOpenSettings, noNumbers = fal
       </View>
 
       <ScrollView contentContainerStyle={styles.list}>
+        {/* The clock guesses the meal; one tap fixes it (e.g. a late lunch). */}
+        <View style={styles.picker}>
+          <Text style={styles.pickerLabel}>Pasto in corso</Text>
+          <View style={styles.chips} accessibilityRole="radiogroup">
+            {MEAL_TYPES.map((m) => {
+              const selected = m === currentMeal;
+              return (
+                <Pressable
+                  key={m}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected }}
+                  accessibilityHint={selected ? undefined : 'Imposta come pasto in corso'}
+                  onPress={ownTap(() => onChooseMeal(m))}
+                  style={[styles.chip, selected && styles.chipSelected]}
+                >
+                  <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{MEAL_LABELS[m]}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
         {day.meals.map((m) => (
           <MealRow key={m.meal} m={m} noNumbers={noNumbers} />
         ))}
@@ -134,6 +158,13 @@ const styles = StyleSheet.create({
   settingsLink: { color: colors.primary, fontSize: 16, fontWeight: '600' },
   subtitle: { color: colors.muted, fontSize: 16 },
   list: { gap: 18, paddingBottom: 24 },
+  picker: { gap: 8, marginBottom: 6 },
+  pickerLabel: { color: colors.muted, fontSize: 14, fontWeight: '600' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: colors.line },
+  chipSelected: { backgroundColor: colors.primary },
+  chipText: { color: colors.ink, fontSize: 15, fontWeight: '600' },
+  chipTextSelected: { color: colors.white },
   row: { gap: 6 },
   rowHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 },
   mealName: { color: colors.ink, fontSize: 16, fontWeight: '600', flexShrink: 1 },

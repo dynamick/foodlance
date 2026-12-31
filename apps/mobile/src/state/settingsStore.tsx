@@ -1,6 +1,17 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { MEAL_TYPES, type MealType } from '@foodlance/budget-engine';
 import { getDatabase } from '../db/database';
 import { loadSettings, saveSetting } from '../db/settingsRepository';
+
+/**
+ * Meal picked by hand in "Oggi". It applies only on `day` (local YYYY-MM-DD) and while
+ * the clock still says `autoMeal`; after that the clock takes over again.
+ */
+export interface MealChoice {
+  meal: MealType;
+  autoMeal: MealType;
+  day: string;
+}
 
 export interface Settings {
   /** Daily kcal target chosen by the user. */
@@ -11,6 +22,7 @@ export interface Settings {
   onboardingDone: boolean;
   /** "Accetto e continuo" on Figma 02; false after "Più tardi". */
   privacyAccepted: boolean;
+  mealChoice: MealChoice | null;
 }
 
 /** Bounds of the daily target the app accepts. Not a medical recommendation. */
@@ -23,10 +35,23 @@ export const DEFAULT_SETTINGS: Settings = {
   noNumbers: false,
   onboardingDone: false,
   privacyAccepted: false,
+  mealChoice: null,
 };
 
 function bool(value: unknown, fallback: boolean): boolean {
   return typeof value === 'boolean' ? value : fallback;
+}
+
+function isMeal(value: unknown): value is MealType {
+  return typeof value === 'string' && (MEAL_TYPES as readonly string[]).includes(value);
+}
+
+function mealChoice(value: unknown): MealChoice | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const v = value as Record<string, unknown>;
+  return isMeal(v.meal) && isMeal(v.autoMeal) && typeof v.day === 'string'
+    ? { meal: v.meal, autoMeal: v.autoMeal, day: v.day }
+    : null;
 }
 
 function clampTarget(value: number): number {
@@ -44,6 +69,7 @@ function sanitize(raw: Record<string, unknown>): Settings {
     noNumbers: bool(raw.noNumbers, DEFAULT_SETTINGS.noNumbers),
     onboardingDone: bool(raw.onboardingDone, DEFAULT_SETTINGS.onboardingDone),
     privacyAccepted: bool(raw.privacyAccepted, DEFAULT_SETTINGS.privacyAccepted),
+    mealChoice: mealChoice(raw.mealChoice),
   };
 }
 

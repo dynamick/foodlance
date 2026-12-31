@@ -6,6 +6,7 @@ import {
   summarizeDay,
   summarizeMeal,
   type KcalRange,
+  type MealType,
   type PlateDecision,
 } from '@foodlance/budget-engine';
 import { CameraBackground } from '../components/CameraBackground';
@@ -52,6 +53,11 @@ const CONFIRMATION_MS = 6_000;
 // Stop streaming after this long without interaction (design doc §8.2).
 const CAMERA_IDLE_TIMEOUT_MS = 30_000;
 
+/** Local calendar day as YYYY-MM-DD. */
+function localDay(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 /**
  * Home screen at steady state: full-screen camera with a single floating meal pill
  * and two actions. The camera runs only while the app is in the foreground, the
@@ -59,14 +65,21 @@ const CAMERA_IDLE_TIMEOUT_MS = 30_000;
  */
 export function CameraHomeScreen() {
   const { todayDishes, persistence, addDish, removeDish, restoreDish, updateDish, clearDishes } = useMealStore();
-  const { settings, resetSettings } = useSettings();
+  const { settings, setSetting, resetSettings } = useSettings();
   const { dailyTargetKcal, noNumbers } = settings;
   // Recomputed on every render so the meal follows the clock (e.g. pranzo -> merenda).
-  const meal = classifyMealByTime(new Date());
-  const summary = summarizeMeal(todayDishes, meal.type, dailyTargetKcal);
+  const now = new Date();
+  const autoMeal = classifyMealByTime(now).type;
+  const today = localDay(now);
+  // The user's explicit choice from "Oggi" wins over the clock (e.g. a late lunch that
+  // the clock calls merenda). It lasts until the clock moves on to another meal.
+  const mealChoice = settings.mealChoice;
+  const currentMeal =
+    mealChoice && mealChoice.day === today && mealChoice.autoMeal === autoMeal ? mealChoice.meal : autoMeal;
+  const summary = summarizeMeal(todayDishes, currentMeal, dailyTargetKcal);
   const mealDishes = useMemo(
-    () => todayDishes.filter((d) => d.meal === meal.type).reverse(),
-    [todayDishes, meal.type],
+    () => todayDishes.filter((d) => d.meal === currentMeal).reverse(),
+    [todayDishes, currentMeal],
   );
 
   const [sheet, setSheet] = useState<SheetState>('closed');
@@ -145,7 +158,7 @@ export function CameraHomeScreen() {
   }) => {
     if (flow.step !== 'decision') return;
     // Classify again at confirm time: the screen may have been open across a slot boundary.
-    const dish = addDish({ name, kcal, served, meal: classifyMealByTime(new Date()).type });
+    const dish = addDish({ name, kcal, served, meal: currentMeal });
     backToCamera();
     // Back to step 1 at once: the next dish can be framed right away.
     const what = noNumbers ? dish.name : `${dish.name}, circa ${kcalMidpoint(kcal)} kcal`;
@@ -175,6 +188,22 @@ export function CameraHomeScreen() {
 
   // "Cancella i miei dati": wipe the encrypted database and its key, then the
   // in-memory state, and go back to the plain camera.
+  // Switching the meal in progress also moves the dishes already logged in it today,
+  // so a late lunch logged as "merenda" ends up under "pranzo". Undo puts both back.
+  const chooseMeal = (meal: MealType) => {
+    const previous = currentMeal;
+    if (meal === previous) return;
+    const previousChoice = mealChoice;
+    const moved = todayDishes.filter((d) => d.meal === previous);
+    moved.forEach((d) => updateDish({ ...d, meal }));
+    setSetting('mealChoice', meal === autoMeal ? null : { meal, autoMeal, day: today });
+    const count = moved.length === 0 ? '' : moved.length === 1 ? ' (1 piatto spostato)' : ` (${moved.length} piatti spostati)`;
+    showToast(`Pasto in corso: ${MEAL_LABELS[meal]}${count}`, () => {
+      moved.forEach((d) => updateDish(d));
+      setSetting('mealChoice', previousChoice);
+    });
+  };
+
   const eraseData = useCallback(async () => {
     await eraseAllData();
     clearDishes();
@@ -234,7 +263,7 @@ export function CameraHomeScreen() {
         >
           <View style={[styles.dot, { backgroundColor: pillLight === 'amber' ? colors.amber : colors.green }]} />
           <Text style={styles.chipText}>
-            {pillKcal ? `${MEAL_LABELS[meal.type]} · ${pillKcal}` : MEAL_LABELS[meal.type]}
+            {pillKcal ? `${MEAL_LABELS[currentMeal]} · ${pillKcal}` : MEAL_LABELS[currentMeal]}
           </Text>
         </Pressable>
 
@@ -300,7 +329,9 @@ export function CameraHomeScreen() {
 
       {page === 'day' ? (
         <TodayScreen
-          day={summarizeDay(todayDishes, meal.type, dailyTargetKcal)}
+          day={summarizeDay(todayDishes, currentMeal, dailyTargetKcal)}
+          currentMeal={currentMeal}
+          onChooseMeal={chooseMeal}
           now={new Date()}
           noNumbers={noNumbers}
           onClose={closePage}

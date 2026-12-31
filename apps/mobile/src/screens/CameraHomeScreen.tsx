@@ -33,6 +33,7 @@ import { MEAL_LABELS, mealGuideText } from '../meals';
 import { useMealStore } from '../state/mealStore';
 import { useWeightStore } from '../state/weightStore';
 import { usePastDayTotals } from '../hooks/usePastDayTotals';
+import { onReminderOpened, syncReminders } from '../notifications';
 import { DAILY_TARGET_MIN, useSettings } from '../state/settingsStore';
 import { eraseAllData } from '../db/database';
 import { colors, radius } from '../theme';
@@ -111,6 +112,18 @@ export function CameraHomeScreen() {
   const [goalFrom, setGoalFrom] = useState<'day' | 'settings'>('day');
   const [weighing, setWeighing] = useState(false);
   const [flow, setFlow] = useState<Flow>({ step: 'aim' });
+
+  // Reminders follow the settings: evening summary, weigh-in on the goal's weekday.
+  const weighInWeekday =
+    settings.weighInReminder && settings.weightGoal ? new Date(`${settings.weightGoal.startDay}T12:00:00`).getDay() : null;
+  useEffect(() => {
+    syncReminders({ evening: settings.eveningReminder, weighInWeekday }).catch(() =>
+      console.warn('[reminders] sync failed'),
+    );
+  }, [settings.eveningReminder, weighInWeekday]);
+
+  // A tapped reminder opens "Oggi".
+  useEffect(() => onReminderOpened(() => setPage('day')), []);
 
   // Load the on-device food model while the user frames the plate.
   useEffect(() => {

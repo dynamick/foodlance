@@ -55,7 +55,13 @@
           "configureAndroidBackup": false
         }
       ],
-      "react-native-fast-tflite"
+      "react-native-fast-tflite",
+      [
+        "expo-notifications",
+        {
+          "color": "#2F8F6B"
+        }
+      ]
     ]
   }
 }

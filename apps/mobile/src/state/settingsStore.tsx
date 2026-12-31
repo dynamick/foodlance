@@ -37,6 +37,9 @@ export interface Settings {
   profile: BodyProfile | null;
   /** Weight goal; while set, dailyTargetKcal is computed from it. */
   weightGoal: WeightGoal | null;
+  /** Local reminders (Impostazioni): evening summary and weekly weigh-in. */
+  eveningReminder: boolean;
+  weighInReminder: boolean;
 }
 
 /** Bounds of the daily target the app accepts. Not a medical recommendation. */
@@ -58,6 +61,8 @@ export const DEFAULT_SETTINGS: Settings = {
   healthConsent: false,
   profile: null,
   weightGoal: null,
+  eveningReminder: false,
+  weighInReminder: false,
 };
 
 function bool(value: unknown, fallback: boolean): boolean {
@@ -123,6 +128,8 @@ function sanitize(raw: Record<string, unknown>): Settings {
     healthConsent: bool(raw.healthConsent, DEFAULT_SETTINGS.healthConsent),
     profile: profile(raw.profile),
     weightGoal: weightGoal(raw.weightGoal),
+    eveningReminder: bool(raw.eveningReminder, DEFAULT_SETTINGS.eveningReminder),
+    weighInReminder: bool(raw.weighInReminder, DEFAULT_SETTINGS.weighInReminder),
   };
 }
 

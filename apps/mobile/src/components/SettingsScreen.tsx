@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Alert, BackHandler, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, BackHandler, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { ensureReminderPermission, EVENING_HOUR, remindersAvailable, WEIGH_IN_HOUR } from '../notifications';
 import {
   DAILY_TARGET_MAX,
   DAILY_TARGET_MIN,
@@ -68,6 +69,26 @@ export function SettingsScreen({ onClose, onEraseData, onOpenGoal }: Props) {
 
   const toggle = (which: Exclude<Open, null>) => setOpen((o) => (o === which ? null : which));
   const target = settings.dailyTargetKcal;
+
+  // Turning a reminder on asks the system permission first; off needs nothing.
+  const setReminder = (key: 'eveningReminder' | 'weighInReminder', on: boolean) => {
+    if (!on) {
+      setSetting(key, false);
+      return;
+    }
+    ensureReminderPermission()
+      .then((granted) => {
+        if (granted) {
+          setSetting(key, true);
+          return;
+        }
+        Alert.alert('Notifiche disattivate', 'Puoi attivarle dalle Impostazioni del telefono.', [
+          { text: 'Annulla', style: 'cancel' },
+          { text: 'Apri Impostazioni', onPress: () => void Linking.openSettings() },
+        ]);
+      })
+      .catch(() => Alert.alert('Promemoria non disponibili', 'Aggiorna l’app all’ultima versione per usarli.'));
+  };
 
   const confirmErase = () => {
     Alert.alert(
@@ -163,6 +184,36 @@ export function SettingsScreen({ onClose, onEraseData, onOpenGoal }: Props) {
           }
         />
         <Text style={styles.hint}>Nasconde le calorie: restano il semaforo, la porzione e le parole.</Text>
+
+        <Row
+          label={`Riepilogo serale · ore ${EVENING_HOUR}`}
+          right={
+            <Switch
+              value={settings.eveningReminder}
+              disabled={!remindersAvailable}
+              onValueChange={(v) => setReminder('eveningReminder', v)}
+              trackColor={{ true: colors.primary, false: colors.line }}
+              accessibilityLabel="Riepilogo serale"
+            />
+          }
+        />
+        <Row
+          label={`Promemoria pesata · ore ${WEIGH_IN_HOUR}`}
+          right={
+            <Switch
+              value={settings.weighInReminder && !!settings.weightGoal}
+              disabled={!remindersAvailable || !settings.weightGoal}
+              onValueChange={(v) => setReminder('weighInReminder', v)}
+              trackColor={{ true: colors.primary, false: colors.line }}
+              accessibilityLabel="Promemoria della pesata"
+            />
+          }
+        />
+        <Text style={styles.hint}>
+          {settings.weightGoal
+            ? 'Una volta a settimana, nello stesso giorno in cui hai impostato l’obiettivo. Le notifiche non mostrano kcal né peso.'
+            : 'Il promemoria della pesata si attiva con l’obiettivo di peso. Le notifiche non mostrano kcal né peso.'}
+        </Text>
 
         <Row label="Foto e privacy" value="Gestisci" onPress={() => toggle('privacy')} expanded={open === 'privacy'}>
           <Text style={styles.panelText}>

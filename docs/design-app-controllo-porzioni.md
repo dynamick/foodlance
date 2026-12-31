@@ -156,7 +156,7 @@ Prima della pubblicazione: verifica con Legal se il calcolo personalizzato fa ri
 - **Recupero lento:** se negli ultimi 6 giorni registrati si è mangiato più del previsto, l'obiettivo di oggi scende di un terzo dell'eccesso, al massimo 100 kcal, mai sotto 1200 kcal. Niente digiuni o pasti saltati. Un eccesso e un difetto nella stessa settimana si compensano.
 - **Obiettivo adattivo:** confrontando l'ultima pesata con una di almeno 3 settimane prima, se il calo è meno della metà del previsto l'app propone di abbassare l'obiettivo di 100 kcal (dopo aver ricordato di registrare tutti i piatti); se è più di 1,5 volte il previsto propone di alzarlo di 100 kcal. È sempre una proposta, con "Lascio così"; la risposta vale 3 settimane; l'aggiustamento totale resta entro ±200 kcal e dentro i limiti di sicurezza della fase 2.
 
-Tutte le soglie sono ipotesi di prodotto da validare. Il riepilogo serale come notifica richiede un modulo nativo (nuova build EAS) e un permesso: rimandato.
+Tutte le soglie sono ipotesi di prodotto da validare. **Promemoria locali** (Impostazioni, spenti di default): riepilogo serale alle 21 e promemoria settimanale della pesata alle 8, nel giorno della settimana in cui è stato impostato l'obiettivo. Sono notifiche locali (`expo-notifications`), senza server né token push; il permesso si chiede solo quando l'utente attiva un promemoria. I testi sono generici, senza kcal, peso o piatti, perché compaiono a schermo bloccato.
 
 ## 5. Input multimodale
 

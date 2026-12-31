@@ -1,11 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { AccessibilityInfo, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { MEAL_TYPES, type DayMeal, type DaySummary, type MealType } from '@foodlance/budget-engine';
-import { dayMealStatusText, formatTime, MEAL_LABELS, mealSlotLabel } from '../meals';
+import { MEAL_TYPES, mealVerdict, type DayGuidance, type DayMeal, type DaySummary, type MealType } from '@foodlance/budget-engine';
+import { dayGuideText, dayMealStatusText, formatTime, MEAL_LABELS, mealSlotLabel } from '../meals';
 import { colors, radius } from '../theme';
 
 interface Props {
   day: DaySummary;
+  guidance: DayGuidance;
   now: Date;
   onClose: () => void;
   onOpenSettings: () => void;
@@ -20,6 +21,8 @@ const TONE_COLOR = { muted: colors.muted, ink: colors.ink, amber: colors.amberIn
 
 function MealRow({ m, noNumbers }: { m: DayMeal; noNumbers: boolean }) {
   const status = dayMealStatusText(m, noNumbers);
+  // Thumbs up on past and current meals in line with their plan.
+  const thumbsUp = (m.status === 'done' || m.status === 'current') && mealVerdict(m.eatenKcal, m.plannedKcal) === 'good';
   const p = m.progress;
   const kcal = noNumbers
     ? ''
@@ -30,6 +33,7 @@ function MealRow({ m, noNumbers }: { m: DayMeal; noNumbers: boolean }) {
       <View style={styles.rowHead}>
         <Text style={[styles.mealName, m.status === 'current' && styles.current]}>
           {MEAL_LABELS[m.meal]}
+          {thumbsUp ? ' 👍' : ''}
           <Text style={styles.slot}>{'  ·  '}{mealSlotLabel(m.meal)}</Text>
         </Text>
         {kcal ? <Text style={styles.kcal}>{kcal}</Text> : null}
@@ -57,7 +61,7 @@ function MealRow({ m, noNumbers }: { m: DayMeal; noNumbers: boolean }) {
  * Figma 07 · Oggi: a calm view of the whole day, one bar per meal. Reached from
  * the meal sheet; the camera stays the home screen.
  */
-export function TodayScreen({ day, now, onClose, onOpenSettings, currentMeal, onChooseMeal, noNumbers = false }: Props) {
+export function TodayScreen({ day, guidance, now, onClose, onOpenSettings, currentMeal, onChooseMeal, noNumbers = false }: Props) {
   // "Apri fotocamera" sits where "Ho finito" was on the after-meal screen. On Android
   // the release of the tap that opened this page reaches the new button too and
   // closes the page at once. A press counts only if its touch started on this page.
@@ -69,6 +73,7 @@ export function TodayScreen({ day, now, onClose, onOpenSettings, currentMeal, on
       screenReader.current = on;
     });
   }, []);
+  const guide = dayGuideText(guidance, currentMeal, noNumbers);
   const ownTap = (action: () => void) => () => {
     if (!touchStarted.current && !screenReader.current) return;
     action();
@@ -99,13 +104,20 @@ export function TodayScreen({ day, now, onClose, onOpenSettings, currentMeal, on
           </Pressable>
         </View>
         <Text style={styles.subtitle}>
-          {noNumbers
-            ? `Ora ${formatTime(now)}`
-            : `Ora ${formatTime(now)} · Ti restano circa ${day.remainingKcal} kcal per oggi`}
+          {/* What is left for the day is in the guide card below. */}
+          {`Ora ${formatTime(now)}`}
         </Text>
       </View>
 
       <ScrollView contentContainerStyle={styles.list}>
+        <View
+          style={[styles.card, guide.tone === 'good' && styles.cardGood, guide.tone === 'amber' && styles.cardAmber]}
+          accessible
+          accessibilityLabel={`${guide.title}. ${guide.body}`}
+        >
+          <Text style={styles.cardTitle}>{guide.title}</Text>
+          {guide.body ? <Text style={styles.cardBody}>{guide.body}</Text> : null}
+        </View>
         {/* The clock guesses the meal; one tap fixes it (e.g. a late lunch). */}
         <View style={styles.picker}>
           <Text style={styles.pickerLabel}>Pasto in corso</Text>
@@ -158,6 +170,11 @@ const styles = StyleSheet.create({
   settingsLink: { color: colors.primary, fontSize: 16, fontWeight: '600' },
   subtitle: { color: colors.muted, fontSize: 16 },
   list: { gap: 18, paddingBottom: 24 },
+  card: { borderRadius: radius.card, padding: 16, gap: 6, backgroundColor: colors.line },
+  cardGood: { backgroundColor: '#E4F0EA' },
+  cardAmber: { backgroundColor: '#FBEFD9' },
+  cardTitle: { color: colors.ink, fontSize: 18, fontWeight: '700' },
+  cardBody: { color: colors.ink, fontSize: 15, lineHeight: 21 },
   picker: { gap: 8, marginBottom: 6 },
   pickerLabel: { color: colors.muted, fontSize: 14, fontWeight: '600' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

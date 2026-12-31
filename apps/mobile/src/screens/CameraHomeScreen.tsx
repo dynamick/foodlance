@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import {
   classifyMealByTime,
   kcalMidpoint,
+  dayGuidance,
   summarizeDay,
   summarizeMeal,
   type KcalRange,
@@ -19,7 +20,7 @@ import { useAppActive } from '../hooks/useAppActive';
 import { useIdleTimeout } from '../hooks/useIdleTimeout';
 import { usePlateCapture } from '../hooks/usePlateCapture';
 import type { Image } from 'react-native-nitro-image';
-import { MEAL_LABELS } from '../meals';
+import { MEAL_LABELS, mealGuideText } from '../meals';
 import { useMealStore } from '../state/mealStore';
 import { useSettings } from '../state/settingsStore';
 import { eraseAllData } from '../db/database';
@@ -77,6 +78,8 @@ export function CameraHomeScreen() {
   const currentMeal =
     mealChoice && mealChoice.day === today && mealChoice.autoMeal === autoMeal ? mealChoice.meal : autoMeal;
   const summary = summarizeMeal(todayDishes, currentMeal, dailyTargetKcal);
+  const day = summarizeDay(todayDishes, currentMeal, dailyTargetKcal);
+  const guidance = dayGuidance(day, dailyTargetKcal);
   const mealDishes = useMemo(
     () => todayDishes.filter((d) => d.meal === currentMeal).reverse(),
     [todayDishes, currentMeal],
@@ -157,16 +160,19 @@ export function CameraHomeScreen() {
     decision: PlateDecision;
   }) => {
     if (flow.step !== 'decision') return;
-    // Classify again at confirm time: the screen may have been open across a slot boundary.
     const dish = addDish({ name, kcal, served, meal: currentMeal });
     backToCamera();
     // Back to step 1 at once: the next dish can be framed right away.
     const what = noNumbers ? dish.name : `${dish.name}, circa ${kcalMidpoint(kcal)} kcal`;
-    const tail =
-      persistence === 'memoryOnly'
-        ? 'Non salvato: resta solo finché l’app è aperta.'
-        : 'Se ne lasci un po’, dimmelo dal riepilogo del pasto.';
-    showToast(`Registrato: ${what}\n${tail}`, () => removeDish(dish.id));
+    // The guide's verdict on the meal, with this dish included (the store updates later).
+    const after = [...todayDishes, dish];
+    const meal = summarizeMeal(after, currentMeal, dailyTargetKcal);
+    const next = dayGuidance(summarizeDay(after, currentMeal, dailyTargetKcal), dailyTargetKcal).next;
+    const guide = mealGuideText(currentMeal, meal.eatenKcal, meal.plannedKcal, next, noNumbers);
+    const lines = [`Registrato: ${what}`];
+    if (guide) lines.push(guide.text);
+    if (persistence === 'memoryOnly') lines.push('Non salvato: resta solo finché l’app è aperta.');
+    showToast(lines.join('\n'), () => removeDish(dish.id));
   };
 
   const confirmEaten = (eaten: KcalRange) => {
@@ -306,6 +312,7 @@ export function CameraHomeScreen() {
       {sheet !== 'closed' ? (
         <MealSheet
           summary={summary}
+          next={guidance.next}
           dishes={mealDishes}
           expanded={sheet === 'expanded'}
           onExpand={() => setSheet('expanded')}
@@ -329,7 +336,8 @@ export function CameraHomeScreen() {
 
       {page === 'day' ? (
         <TodayScreen
-          day={summarizeDay(todayDishes, currentMeal, dailyTargetKcal)}
+          day={day}
+          guidance={guidance}
           currentMeal={currentMeal}
           onChooseMeal={chooseMeal}
           now={new Date()}
@@ -344,7 +352,7 @@ export function CameraHomeScreen() {
       {/* Rendered last so it stays above every overlay. */}
       {toast ? (
         <View key={toast.id} style={styles.toast} accessibilityLiveRegion="polite">
-          <Text style={styles.toastText} numberOfLines={3}>
+          <Text style={styles.toastText} numberOfLines={5}>
             {toast.message}
           </Text>
           <Pressable accessibilityRole="button" hitSlop={12} onPress={onUndo}>

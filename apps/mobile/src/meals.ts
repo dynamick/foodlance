@@ -1,4 +1,11 @@
-import { DEFAULT_MEAL_SLOTS, type DayMeal, type MealSummary, type MealType } from '@foodlance/budget-engine';
+import {
+  DEFAULT_MEAL_SLOTS,
+  mealVerdict,
+  type DayGuidance,
+  type DayMeal,
+  type MealSummary,
+  type MealType,
+} from '@foodlance/budget-engine';
 
 export const MEAL_LABELS: Record<MealType, string> = {
   colazione: 'Colazione',
@@ -84,5 +91,88 @@ export function dayMealStatusText(
       return { text: `In corso · ${delta ?? ''}`, tone: over ? 'amber' : 'ink' };
     case 'upcoming':
       return { text: noNumbers ? 'Da decidere' : `Da decidere · circa ${m.plannedKcal} kcal`, tone: 'muted' };
+  }
+}
+
+/** "a cena", "a pranzo", "a colazione", "allo spuntino", "alla merenda". */
+function atMeal(meal: MealType): string {
+  if (meal === 'spuntino') return 'allo spuntino';
+  if (meal === 'merenda') return 'alla merenda';
+  return `a ${MEAL_LABELS[meal].toLowerCase()}`;
+}
+
+export type GuideTone = 'good' | 'amber' | 'ink';
+
+/**
+ * Guide line for one meal (meal sheet, confirmation after "Registra"): a thumbs up when
+ * in line, otherwise how far over and what is left for the next meal. Never a penalty.
+ */
+export function mealGuideText(
+  meal: MealType,
+  eatenKcal: number,
+  plannedKcal: number,
+  next: DayGuidance['next'],
+  noNumbers = false,
+): { text: string; tone: GuideTone } | null {
+  const verdict = mealVerdict(eatenKcal, plannedKcal);
+  const label = MEAL_LABELS[meal];
+  if (verdict === 'none') return null;
+  if (verdict === 'good') return { text: `👍 ${label} in linea con il previsto`, tone: 'good' };
+  const over = Math.max(0, eatenKcal - plannedKcal);
+  const head = noNumbers ? `${label} un po’ sopra il previsto` : `${label} sopra di circa ${over} kcal`;
+  const tail = next
+    ? noNumbers
+      ? `: ${atMeal(next.meal)} tieniti leggero`
+      : `: ${atMeal(next.meal)} restano circa ${next.plannedKcal} kcal`
+    : ': per oggi resta leggero, domani si riparte';
+  return { text: head + tail, tone: 'amber' };
+}
+
+/** The day card at the top of "Oggi" (design doc §4.2). */
+export function dayGuideText(
+  g: DayGuidance,
+  currentMeal: MealType,
+  noNumbers = false,
+): { title: string; body: string; tone: GuideTone } {
+  const left = noNumbers ? '' : ` Ti restano circa ${g.remainingKcal} kcal per oggi.`;
+  const room = g.extraRoom
+    ? ` Finora hai mangiato poco: ${atMeal(currentMeal)} puoi fare un pasto completo.`
+    : '';
+  switch (g.verdict) {
+    case 'start':
+      return {
+        title: 'La giornata è tutta da costruire',
+        body: `Prima di mangiare, fotografa il piatto: ti dico quanto prenderne.${left}${room}`,
+        tone: 'ink',
+      };
+    case 'over':
+      return {
+        title: 'Oggi sei un po’ sopra',
+        body: noNumbers
+          ? 'Per il resto della giornata scegli piatti leggeri. Nessun recupero: domani si riparte.'
+          : `Circa ${g.overKcal} kcal oltre l’obiettivo. Per il resto della giornata scegli piatti leggeri. Nessun recupero: domani si riparte.`,
+        tone: 'amber',
+      };
+    case 'low':
+      return {
+        title: 'Oggi hai mangiato poco',
+        body: noNumbers
+          ? 'Sei ben sotto l’obiettivo: se hai fame, uno spuntino ci sta.'
+          : `Mancano circa ${g.remainingKcal} kcal all’obiettivo: se hai fame, uno spuntino ci sta.`,
+        tone: 'ink',
+      };
+    case 'onTrack': {
+      const score =
+        g.ratedMeals > 0 ? ` ${g.goodMeals} ${g.ratedMeals === 1 ? 'pasto' : 'pasti'} su ${g.ratedMeals} in linea.` : '';
+      if (g.overMeal) {
+        const tail = g.next
+          ? noNumbers
+            ? ` ${MEAL_LABELS[g.overMeal.meal]} un po’ sopra: ${atMeal(g.next.meal)} tieniti leggero.`
+            : ` ${MEAL_LABELS[g.overMeal.meal]} sopra di circa ${g.overMeal.overKcal} kcal: ${atMeal(g.next.meal)} restano circa ${g.next.plannedKcal} kcal.`
+          : '';
+        return { title: 'Giornata ancora in linea', body: `${score.trim()}${tail}${left}`.trim(), tone: 'ink' };
+      }
+      return { title: '👍 Giornata in linea', body: `${score.trim()}${left}${room}`.trim(), tone: 'good' };
+    }
   }
 }

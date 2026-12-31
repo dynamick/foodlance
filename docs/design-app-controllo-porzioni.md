@@ -127,6 +127,20 @@ Regole:
 
 Nota: l'avanzamento per pasto è una fotografia dei dati dichiarati e stimati; non è una misura precisa delle calorie ingerite. L'intervallo di stima (§3.2) vale anche qui.
 
+### 4.2 Guida (fase 1): giudizio sul pasto e valutazione della giornata
+
+L'app non è solo un diario: dopo ogni piatto e in "Oggi" dice come sta andando e cosa fare dopo. Il tono resta quello del semaforo morbido: niente pollice in giù, niente rosso, niente recuperi punitivi.
+
+- **Giudizio sul pasto** (conferma dopo "Registra il piatto" e pannello del pasto): 👍 se il pasto resta entro il previsto con una tolleranza del 10% (le stime sono ±20%); altrimenti, in ambra, di quanto è sopra e quanto resta per il pasto successivo ("Pranzo sopra di circa 200 kcal: alla merenda restano circa 110 kcal").
+- **Valutazione della giornata** (scheda in cima a "Oggi"):
+  - da iniziare;
+  - in linea, con quanti pasti su quanti sono in linea e quanto resta;
+  - un po' sopra, oltre il 5% dell'obiettivo: "per il resto della giornata scegli piatti leggeri, nessun recupero: domani si riparte";
+  - poco, con la cena registrata e sotto il 75% dell'obiettivo: "se hai fame, uno spuntino ci sta".
+- **Mangia di più:** se i pasti precedenti sono stati leggeri (budget del pasto in corso almeno il 30% sopra la sua quota abituale) la guida lo dice: "puoi fare un pasto completo".
+
+Le soglie (10%, 5%, 75%, 30%) sono ipotesi di prodotto, da validare con un professionista della nutrizione. Fasi successive: obiettivo di peso con calcolo delle kcal e pesata settimanale (fase 2), bilancio settimanale e obiettivo adattivo (fase 3).
+
 ## 5. Input multimodale
 
 L'utente può parlare liberamente mentre inquadra:

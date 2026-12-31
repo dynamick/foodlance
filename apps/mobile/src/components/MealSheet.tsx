@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Animated, BackHandler, PanResponder, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { kcalMidpoint, type MealSummary } from '@foodlance/budget-engine';
-import { dishCountLabel, formatTime, MEAL_LABELS, mealSlotLabel, mealStatusText } from '../meals';
+import { kcalMidpoint, type DayGuidance, type MealSummary } from '@foodlance/budget-engine';
+import { dishCountLabel, formatTime, MEAL_LABELS, mealGuideText, mealSlotLabel, mealStatusText } from '../meals';
 import type { Dish } from '../state/mealStore';
 import { colors, radius } from '../theme';
 
@@ -12,6 +12,8 @@ const CLOSE_DRAG_PX = 80;
 
 interface Props {
   summary: MealSummary;
+  /** Next meal with a budget, for the advice after an over meal. */
+  next: DayGuidance['next'];
   /** Dishes of the current meal, newest first. */
   dishes: Dish[];
   expanded: boolean;
@@ -31,7 +33,7 @@ interface Props {
  * Meal panel over the camera. Collapsed (04b): meal, bar and the last dishes.
  * Expanded (04c): every dish of the meal, removable, with the meal total.
  */
-export function MealSheet({ summary, dishes, expanded, onExpand, onCollapse, onClose, onDelete, onLeftovers, onOpenDay, noNumbers = false }: Props) {
+export function MealSheet({ summary, next, dishes, expanded, onExpand, onCollapse, onClose, onDelete, onLeftovers, onOpenDay, noNumbers = false }: Props) {
   const slide = useRef(new Animated.Value(400)).current;
   const drag = useRef(new Animated.Value(0)).current;
 
@@ -66,6 +68,7 @@ export function MealSheet({ summary, dishes, expanded, onExpand, onCollapse, onC
   ).current;
 
   const progress = summary.progress;
+  const guide = mealGuideText(summary.meal, summary.eatenKcal, summary.plannedKcal, next, noNumbers);
   const visible = expanded ? dishes : dishes.slice(0, PREVIEW_COUNT);
   const hidden = dishes.length - visible.length;
   const barColor = progress?.light === 'green' ? colors.green : colors.amber;
@@ -98,6 +101,11 @@ export function MealSheet({ summary, dishes, expanded, onExpand, onCollapse, onC
             </Text>
             <Text style={styles.muted}>{mealStatusText(summary, noNumbers)}</Text>
           </View>
+          {guide ? (
+            <Text style={[styles.guide, guide.tone === 'amber' && styles.guideAmber]} accessibilityLiveRegion="polite">
+              {guide.text}
+            </Text>
+          ) : null}
         </View>
 
         <ScrollView style={expanded ? styles.listExpanded : undefined} scrollEnabled={expanded}>
@@ -168,6 +176,8 @@ export function MealSheet({ summary, dishes, expanded, onExpand, onCollapse, onC
 }
 
 const styles = StyleSheet.create({
+  guide: { color: colors.primary, fontSize: 15, fontWeight: '600', marginTop: 4 },
+  guideAmber: { color: colors.amberInk },
   backdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(0,0,0,0.35)' },
   sheet: {
     position: 'absolute',

@@ -145,7 +145,10 @@ export function CameraHomeScreen() {
   const { idle, wake } = useIdleTimeout(CAMERA_IDLE_TIMEOUT_MS);
   const { photoOutput, capture } = usePlateCapture();
   // Stream only while aiming and nothing covers the preview.
-  const cameraActive = appActive && !idle && sheet !== 'expanded' && page === 'none' && aiming;
+  const cameraActive = appActive && !idle && sheet !== 'expanded' && page === 'none' && aiming && !eatenFor;
+  // Camera controls show only while framing with nothing over them. On Android a later
+  // sibling does not always cover an earlier one (elevation), so they are removed, not covered.
+  const showControls = aiming && !eatenFor;
 
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<Toast | null>(null);
@@ -310,7 +313,7 @@ export function CameraHomeScreen() {
       <CameraBackground isActive={cameraActive} photoOutput={photoOutput} frozen={still} />
 
       <View style={styles.top}>
-        {aiming ? (
+        {showControls ? (
           <View style={styles.topRow}>
             <View style={[styles.chip, styles.shrink]}>
               <Text style={styles.chipText} numberOfLines={2}>
@@ -334,7 +337,7 @@ export function CameraHomeScreen() {
       <View style={styles.plateGuide} pointerEvents="none" accessibilityLabel="Area di inquadratura del piatto" />
 
       {/* Overlays replace the pill and the actions while they are open. */}
-      <View style={[styles.bottom, !aiming && styles.hidden]} pointerEvents={aiming ? 'auto' : 'none'}>
+      <View style={[styles.bottom, !showControls && styles.hidden]} pointerEvents={showControls ? 'auto' : 'none'}>
         <Pressable
           style={styles.chip}
           accessibilityRole="button"

@@ -102,7 +102,7 @@ export function MealSheet({ summary, dishes, expanded, onExpand, onCollapse, onC
 
         <ScrollView style={expanded ? styles.listExpanded : undefined} scrollEnabled={expanded}>
           {visible.length === 0 ? (
-            <Text style={[styles.muted, styles.empty]}>Inquadra il piatto e tocca Fatto per registrarlo.</Text>
+            <Text style={[styles.muted, styles.empty]}>Prima di mangiare: fotografa il piatto e registralo.</Text>
           ) : (
             visible.map((dish) => (
               <View key={dish.id} style={styles.row}>
@@ -113,15 +113,15 @@ export function MealSheet({ summary, dishes, expanded, onExpand, onCollapse, onC
                   <Text style={styles.muted}>{formatTime(dish.eatenAt)}</Text>
                 </View>
                 {noNumbers ? null : <Text style={styles.kcal}>{kcalMidpoint(dish.kcal)} kcal</Text>}
-                {expanded && dish.served && !dish.reconciledAt ? (
+                {dish.served && !dish.reconciledAt ? (
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={`Calcola gli avanzi di ${dish.name}`}
+                    accessibilityLabel={`Quanto hai mangiato di ${dish.name}?`}
                     hitSlop={10}
                     onPress={() => onLeftovers(dish)}
                     style={styles.delete}
                   >
-                    <Text style={styles.leftoversText}>Avanzi</Text>
+                    <Text style={styles.leftoversText}>Ne hai lasciato?</Text>
                   </Pressable>
                 ) : null}
                 {expanded ? (

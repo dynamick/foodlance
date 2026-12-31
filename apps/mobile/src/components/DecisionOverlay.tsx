@@ -64,7 +64,7 @@ export function DecisionOverlay({ estimate, budgetKcal, onConfirm, onCancel, noN
   return (
     <View style={styles.layer}>
       <View style={styles.topChip}>
-        <Text style={styles.topChipText}>Ecco la tua porzione</Text>
+        <Text style={styles.topChipText}>Passo 2 di 2 · Controlla e registra</Text>
       </View>
 
       <View style={styles.bottom}>
@@ -137,10 +137,10 @@ export function DecisionOverlay({ estimate, budgetKcal, onConfirm, onCancel, noN
           accessibilityHint="Registra la porzione consigliata nel pasto in corso"
           onPress={() => onConfirm({ name: dishName, kcal: decision.portionKcal, served: plateKcal, decision })}
         >
-          <Text style={styles.primaryText}>Fatto, registra</Text>
+          <Text style={styles.primaryText}>Registra il piatto</Text>
         </Pressable>
         <Pressable style={styles.secondary} accessibilityRole="button" hitSlop={8} onPress={onCancel}>
-          <Text style={styles.secondaryText}>Inquadra di nuovo</Text>
+          <Text style={styles.secondaryText}>Rifai la foto</Text>
         </Pressable>
       </View>
     </View>

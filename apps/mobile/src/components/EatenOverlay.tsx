@@ -3,19 +3,18 @@ import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ingestedKcal, kcalMidpoint, type KcalRange } from '@foodlance/budget-engine';
 import { colors, radius } from '../theme';
 
-/** The four quick answers of the reconciliation (design doc §6, step 4). */
-const LEFTOVER_CHOICES: { label: string; fraction: number }[] = [
-  { label: 'Niente', fraction: 0 },
-  { label: 'Un quarto', fraction: 0.25 },
-  { label: 'Metà', fraction: 0.5 },
-  { label: 'Tre quarti', fraction: 0.75 },
+/** The four quick answers, as the share of the plate that was eaten (design doc §6). */
+const EATEN_CHOICES: { label: string; eaten: number }[] = [
+  { label: 'Tutto', eaten: 1 },
+  { label: 'Tre quarti', eaten: 0.75 },
+  { label: 'Metà', eaten: 0.5 },
+  { label: 'Un quarto', eaten: 0.25 },
 ];
 
 interface Props {
+  dishName: string;
   /** Estimate of the whole plate as served (the "before" snapshot). */
   served: KcalRange;
-  /** Suggested fraction left, when a model can estimate it; the user always confirms. */
-  suggestedFraction?: number | null;
   onConfirm: (eaten: KcalRange) => void;
   onCancel: () => void;
   /** Hide kcal figures (settings). */
@@ -23,12 +22,13 @@ interface Props {
 }
 
 /**
- * "After" step of the reconciliation, over the still of the leftovers:
- * eaten = served × (1 − fraction left). Manual confirmation always wins.
+ * Optional step 3, opened from the meal sheet: "how much of it did you eat?".
+ * eaten = served × share eaten. No photo needed; if never answered, the logged
+ * portion stays as it is.
  */
-export function LeftoversOverlay({ served, suggestedFraction = null, onConfirm, onCancel, noNumbers = false }: Props) {
-  const [fraction, setFraction] = useState<number | null>(suggestedFraction);
-  const eaten = fraction === null ? null : ingestedKcal(served, fraction);
+export function EatenOverlay({ dishName, served, onConfirm, onCancel, noNumbers = false }: Props) {
+  const [share, setShare] = useState<number | null>(null);
+  const eaten = share === null ? null : ingestedKcal(served, 1 - share);
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -42,16 +42,20 @@ export function LeftoversOverlay({ served, suggestedFraction = null, onConfirm, 
     <View style={styles.layer}>
       <View style={styles.bottom}>
         <View style={styles.card} accessibilityLiveRegion="polite">
-          <Text style={styles.title}>Quanto è rimasto nel piatto?</Text>
+          <Text style={styles.step}>Passo 3 · facoltativo</Text>
+          <Text style={styles.title}>Quanto ne hai mangiato?</Text>
+          <Text style={styles.muted} numberOfLines={1}>
+            {dishName}
+          </Text>
           <View style={styles.choices}>
-            {LEFTOVER_CHOICES.map((c) => {
-              const selected = fraction === c.fraction;
+            {EATEN_CHOICES.map((c) => {
+              const selected = share === c.eaten;
               return (
                 <Pressable
                   key={c.label}
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
-                  onPress={() => setFraction(c.fraction)}
+                  onPress={() => setShare(c.eaten)}
                   style={[styles.choice, selected && styles.choiceSelected]}
                 >
                   <Text style={[styles.choiceText, selected && styles.choiceTextSelected]}>{c.label}</Text>
@@ -98,6 +102,7 @@ const styles = StyleSheet.create({
   },
   bottom: { marginTop: 'auto', gap: 12 },
   card: { backgroundColor: colors.white, borderRadius: radius.card, padding: 20, gap: 14 },
+  step: { color: colors.muted, fontSize: 13, fontWeight: '600', textTransform: 'uppercase' },
   title: { color: colors.ink, fontSize: 20, fontWeight: '700' },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   choice: { borderRadius: radius.pill, paddingHorizontal: 16, paddingVertical: 9, backgroundColor: colors.line },

@@ -9,9 +9,8 @@ import {
   type PlateDecision,
 } from '@foodlance/budget-engine';
 import { CameraBackground } from '../components/CameraBackground';
-import { AfterMealScreen } from '../components/AfterMealScreen';
 import { DecisionOverlay } from '../components/DecisionOverlay';
-import { LeftoversOverlay } from '../components/LeftoversOverlay';
+import { EatenOverlay } from '../components/EatenOverlay';
 import { MealSheet } from '../components/MealSheet';
 import { SettingsScreen } from '../components/SettingsScreen';
 import { TodayScreen } from '../components/TodayScreen';
@@ -37,24 +36,18 @@ interface Toast {
 type SheetState = 'closed' | 'open' | 'expanded';
 
 /**
- * Where the user is in the bite flow (design doc §2):
- * - aim: live camera on the plate (Figma 04)
- * - decision: estimate and advice over the still (05)
- * - after: meal logged, calm summary (06)
- * - aimLeftovers: live camera on what is left of a logged dish
- * - leftovers: "how much is left?" over the still of the leftovers (§6)
+ * The two steps before each dish (design doc §2):
+ * - aim (step 1): live camera on the plate, "Fotografa" (Figma 04)
+ * - decision (step 2): dish, portion advice and "Registra" over the still (05)
+ * Registering goes straight back to step 1 with a confirmation. Saying how much was
+ * actually eaten is optional and comes later, from the meal sheet (Figma 06).
  */
-type Flow =
-  | { step: 'aim' }
-  | { step: 'decision'; estimate: PlateEstimate }
-  | { step: 'after'; dishId: string }
-  | { step: 'aimLeftovers'; dishId: string }
-  | { step: 'leftovers'; dishId: string };
+type Flow = { step: 'aim' } | { step: 'decision'; estimate: PlateEstimate };
 
 let toastSeq = 0;
 
 // How long a confirmation with undo stays on screen.
-const CONFIRMATION_MS = 4_000;
+const CONFIRMATION_MS = 6_000;
 
 // Stop streaming after this long without interaction (design doc §8.2).
 const CAMERA_IDLE_TIMEOUT_MS = 30_000;
@@ -90,16 +83,16 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
   useEffect(() => {
     if (!voiceOnly) preloadFoodModel();
   }, [voiceOnly]);
-  // The still lives only in memory and only while the decision or the leftovers
-  // step is open. It is released by dropping the reference (garbage collection),
+  // The still lives only in memory and only while the decision is open. It is released by dropping the reference (garbage collection),
   // not with dispose(): once passed as a prop to the native image view, React Native
   // freezes the object in dev, and Nitro's dispose() then throws "failed to define
   // internal native state property".
   const [still, setStill] = useState<Image | null>(null);
 
-  // The dish the after/leftovers steps refer to, read fresh from the store.
-  const flowDish = 'dishId' in flow ? todayDishes.find((d) => d.id === flow.dishId) : undefined;
-  const aiming = flow.step === 'aim' || flow.step === 'aimLeftovers';
+  const aiming = flow.step === 'aim';
+  // Optional step 3: "how much did you eat?" for a logged dish, read fresh from the store.
+  const [eatenFor, setEatenFor] = useState<string | null>(null);
+  const eatenDish = eatenFor ? todayDishes.find((d) => d.id === eatenFor) : undefined;
 
   const appActive = useAppActive();
   const { idle, wake } = useIdleTimeout(CAMERA_IDLE_TIMEOUT_MS);
@@ -117,13 +110,10 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
     return () => clearTimeout(timer);
   }, [toast]);
 
-  // A dish deleted elsewhere (e.g. from the meal sheet) ends the steps that refer to it.
+  // A dish deleted elsewhere (e.g. undo) closes the question that refers to it.
   useEffect(() => {
-    if ('dishId' in flow && !flowDish) {
-      setStill(null);
-      setFlow({ step: 'aim' });
-    }
-  }, [flow, flowDish]);
+    if (eatenFor && !eatenDish) setEatenFor(null);
+  }, [eatenFor, eatenDish]);
 
   const showToast = (message: string, undo: () => void) => setToast({ id: ++toastSeq, message, undo });
 
@@ -142,11 +132,7 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
       // Freeze what the user aimed at, then work on that still.
       const photo = cameraActive ? await capture() : null;
       setStill(photo);
-      if (flow.step === 'aimLeftovers') {
-        setFlow({ step: 'leftovers', dishId: flow.dishId });
-      } else {
-        setFlow({ step: 'decision', estimate: await estimatePlate(photo) });
-      }
+      setFlow({ step: 'decision', estimate: await estimatePlate(photo) });
     } finally {
       setBusy(false);
     }
@@ -165,15 +151,21 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
     if (flow.step !== 'decision') return;
     // Classify again at confirm time: the screen may have been open across a slot boundary.
     const dish = addDish({ name, kcal, served, meal: classifyMealByTime(new Date()).type });
-    setStill(null);
-    setFlow({ step: 'after', dishId: dish.id });
+    backToCamera();
+    // Back to step 1 at once: the next dish can be framed right away.
+    const what = noNumbers ? dish.name : `${dish.name}, circa ${kcalMidpoint(kcal)} kcal`;
+    const tail =
+      persistence === 'memoryOnly'
+        ? 'Non salvato: resta solo finché l’app è aperta.'
+        : 'Se ne lasci un po’, dimmelo dal riepilogo del pasto.';
+    showToast(`Registrato: ${what}\n${tail}`, () => removeDish(dish.id));
   };
 
-  const confirmLeftovers = (eaten: KcalRange) => {
-    if (!flowDish) return;
-    const before = flowDish;
+  const confirmEaten = (eaten: KcalRange) => {
+    if (!eatenDish) return;
+    const before = eatenDish;
     updateDish({ ...before, kcal: eaten, reconciledAt: new Date() });
-    backToCamera();
+    setEatenFor(null);
     showToast(noNumbers ? 'Pasto aggiornato' : `Aggiornato: circa ${kcalMidpoint(eaten)} kcal`, () => updateDish(before));
   };
 
@@ -194,6 +186,7 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
     resetSettings();
     setToast(null);
     setStill(null);
+    setEatenFor(null);
     setFlow({ step: 'aim' });
   }, [clearDishes, resetSettings]);
   const collapseSheet = useCallback(() => setSheet('open'), []);
@@ -206,14 +199,11 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
     ? `${summary.eatenKcal} / ${summary.plannedKcal} kcal`
     : `${summary.eatenKcal} kcal`;
 
-  const aimHint =
-    flow.step === 'aimLeftovers'
-      ? 'Inquadra quello che è rimasto nel piatto'
-      : voiceOnly
-        ? 'Descrivi il piatto a voce'
-        : idle
-          ? 'Tocca per riattivare la fotocamera'
-          : 'Inquadra il piatto';
+  const aimHint = voiceOnly
+    ? 'Descrivi il piatto a voce'
+    : idle
+      ? 'Tocca per riattivare la fotocamera'
+      : 'Passo 1 di 2 · Inquadra il piatto';
 
   return (
     <View style={styles.screen} onTouchStart={wake}>
@@ -225,11 +215,6 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
             <View style={styles.chip}>
               <Text style={styles.chipText}>{aimHint}</Text>
             </View>
-            {flow.step === 'aimLeftovers' ? (
-              <Pressable style={styles.chip} accessibilityRole="button" onPress={backToCamera}>
-                <Text style={styles.chipText}>Annulla</Text>
-              </Pressable>
-            ) : null}
           </View>
         ) : null}
       </View>
@@ -259,18 +244,14 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
           <Pressable
             style={[styles.done, busy && styles.doneBusy]}
             accessibilityRole="button"
-            accessibilityHint={
-              flow.step === 'aimLeftovers'
-                ? 'Fotografa gli avanzi per correggere quanto hai mangiato'
-                : 'Stima il piatto inquadrato e mostra la porzione consigliata'
-            }
+            accessibilityHint="Fotografa il piatto inquadrato e mostra la porzione consigliata"
             accessibilityState={{ busy }}
             disabled={busy}
             onPress={() => {
               void onDone();
             }}
           >
-            {busy ? <ActivityIndicator color={colors.white} /> : <Text style={styles.doneText}>Fatto</Text>}
+            {busy ? <ActivityIndicator color={colors.white} /> : <Text style={styles.doneText}>Fotografa</Text>}
           </Pressable>
         </View>
       </View>
@@ -285,32 +266,13 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
         />
       ) : null}
 
-      {flow.step === 'leftovers' && flowDish?.served ? (
-        <LeftoversOverlay
-          served={flowDish.served}
-          // TODO: suggest the fraction from the on-device model, comparing the two stills.
-          suggestedFraction={null}
-          onConfirm={confirmLeftovers}
+      {eatenDish?.served ? (
+        <EatenOverlay
+          dishName={eatenDish.name}
+          served={eatenDish.served}
+          onConfirm={confirmEaten}
           noNumbers={noNumbers}
-          onCancel={backToCamera}
-        />
-      ) : null}
-
-      {flow.step === 'after' && flowDish ? (
-        <AfterMealScreen
-          dish={flowDish}
-          notSaved={persistence === 'memoryOnly'}
-          onReopenCamera={() => setFlow({ step: 'aimLeftovers', dishId: flowDish.id })}
-          noNumbers={noNumbers}
-          // "Ho finito" ends the meal on the day view; "Apri fotocamera" there goes back.
-          onDone={() => {
-            backToCamera();
-            setPage('day');
-          }}
-          onUndo={() => {
-            removeDish(flowDish.id);
-            backToCamera();
-          }}
+          onCancel={() => setEatenFor(null)}
         />
       ) : null}
 
@@ -333,8 +295,7 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
           }}
           onLeftovers={(dish) => {
             setSheet('closed');
-            setStill(null);
-            setFlow({ step: 'aimLeftovers', dishId: dish.id });
+            setEatenFor(dish.id);
           }}
         />
       ) : null}

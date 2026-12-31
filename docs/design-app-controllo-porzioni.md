@@ -149,6 +149,8 @@ Obiettivo: stimare il cibo effettivamente ingerito come differenza tra quanto se
 3. **Calcolo:** `kcal_ingerite = kcal_servite × (1 − frazione_residua)`.
 4. **Conferma:** se la confidenza è bassa (piatto spostato, luce diversa, cibo coperto), l'app chiede: "Hai lasciato circa un quarto del piatto?" con quattro chip rapidi. La conferma manuale ha sempre la precedenza.
 
+**Decisione v1 (semplificazione del flusso):** la riconciliazione è un passo 3 facoltativo, senza seconda foto. Dopo "Registra il piatto" l'app torna subito alla fotocamera; nel pannello del pasto ogni piatto non ancora confermato mostra "Ne hai lasciato?", che apre "Quanto ne hai mangiato?" con quattro chip (tutto, tre quarti, metà, un quarto). Se l'utente non risponde, resta registrata la porzione consigliata. La stima automatica degli avanzi da foto (punti 2 e 4) resta un'evoluzione futura.
+
 Nota: la riconciliazione è il punto più fragile del sistema (allineamento tra le due immagini, angolo diverso, cibo mescolato). Va validata presto con test reali.
 
 ## 7. Architettura tecnica

@@ -281,9 +281,10 @@ Schermate secondarie (minime):
 |---|---|
 | Luce scarsa | Messaggio breve, invito a spostarsi; nessuna stima forzata |
 | Piatto non visibile o coperto | Chiedere un chiarimento vocale |
-| Cibo non riconosciuto | Input vocale o lista di alimenti più comuni; mai bloccare il flusso |
+| Cibo non riconosciuto | Nessuna stima: alternative da toccare e "Scegli dalla lista" (piatti della tabella, ricerca per nome); mai bloccare il flusso |
+| Oggetto che non è cibo | "Non vedo cibo in questa foto", nessuna kcal; "Scegli dalla lista" o "Rifai la foto" (decisione v1: niente stime generiche per ciò che l'app non conosce) |
 | Più piatti nell'inquadratura | Stima separata per piatto, selezione con tap |
-| Confidenza bassa | Mostrare intervallo ampio e chiedere una conferma |
+| Confidenza bassa | Nessun intervallo inventato: chiedere quale piatto è tra le alternative o nella lista |
 | Dispositivo surriscaldato | Riduzione frame rate, messaggio discreto |
 | Microfono o camera negati | Modalità degradata, spiegata con chiarezza |
 | Connessione assente | Tutto il flusso base resta on-device; sync rimandata |

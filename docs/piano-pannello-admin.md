@@ -46,7 +46,7 @@ invia eventi minimi     ───────►   Edge Function "ingest"
 | Installazione attiva nel giorno (ping giornaliero) | kcal, peso, obiettivo, nomi dei piatti |
 | Eventi di funzione: `app_open`, `dish_logged`, `eaten_updated`, `goal_set`, `weigh_in`, `reminder_enabled` (solo il conteggio) | foto, testo, posizione |
 | Versione app, sistema operativo, lingua | ID pubblicitario, ID del dispositivo, email |
-| Esito del riconoscimento: riconosciuto / alternativa scelta / generico | IP (non salvato) |
+| Esito del riconoscimento: riconosciuto / alternativa scelta / scelto dalla lista / non è cibo | IP (non salvato) |
 
 - **"Utenti"** = installazioni attive, perché non ci sono account. L'ID è un UUID casuale generato all'attivazione del consenso, salvato nel portachiavi del telefono e rigenerato da "Cancella i miei dati".
 - **Statistiche mostrate:** installazioni attive DAU/WAU/MAU, nuove installazioni, ritenzione a 1, 7 e 30 giorni, uso delle funzioni, piatti registrati al giorno (totale aggregato), tasso di riconoscimento, versioni dell'app in uso.

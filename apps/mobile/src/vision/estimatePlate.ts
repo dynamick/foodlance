@@ -25,11 +25,20 @@ export interface DishOption {
   kcal: KcalRange;
 }
 
+/**
+ * - recognized: a dish of the kcal table, confident enough to show its estimate;
+ * - unsure: maybe food, but no dish is confident enough;
+ * - notFood: nothing in the photo looks like a dish of the table.
+ * Only 'recognized' carries kcal: an unknown object never gets a made-up estimate.
+ */
+export type EstimateStatus = 'recognized' | 'unsure' | 'notFood';
+
 export interface PlateEstimate {
+  status: EstimateStatus;
+  /** Dish name; empty unless recognized. */
   name: string;
-  kcal: KcalRange;
-  /** False when the models are unsure or nothing they see is in the kcal table. */
-  recognized: boolean;
+  /** Range of the whole plate; null unless recognized (the user must pick a dish first). */
+  kcal: KcalRange | null;
   /** Other plausible dishes, best first, for a one-tap correction. Never includes the main one. */
   candidates: DishOption[];
   question?: QuickQuestion;
@@ -38,8 +47,8 @@ export interface PlateEstimate {
 /**
  * Minimum model score to trust a dish. Product assumption, tuned on a first handful
  * of real photos (a plate of spaghetti scored 0.85, a whole apple came out as
- * "apple pie" at 0.33 in the food model): below it the user gets the generic
- * estimate and the candidates to tap. To revisit with more photos.
+ * "apple pie" at 0.33 in the food model): below it there is no estimate: the user
+ * picks the dish (candidates or the full list). To revisit with more photos.
  */
 export const MIN_CONFIDENCE = 0.4;
 
@@ -50,16 +59,20 @@ export const MIN_CANDIDATE = 0.05;
 export const MAX_CANDIDATES = 4;
 
 /**
- * Generic range when the dish is not recognized. Product assumption (not from a
- * dataset): a wide single-plate range, so the advice stays cautious.
+ * Score of the food model's background class (label 0) above which the photo is
+ * treated as "not food" when no dish is confident. Product assumption, to tune
+ * with real photos.
  */
-export const UNKNOWN_PLATE: KcalRange = { min: 300, max: 700 };
-
-const UNKNOWN_NAME = 'Piatto non riconosciuto';
+export const BACKGROUND_MIN = 0.5;
 
 function option(key: DishKey): DishOption {
   const entry = DISH_TABLE[key];
   return { key, name: entry.name, kcal: { min: entry.kcal.min, max: entry.kcal.max } };
+}
+
+/** Every dish of the kcal table, by name: the manual choice when the photo is not enough. */
+export function allDishes(): DishOption[] {
+  return (Object.keys(DISH_TABLE) as DishKey[]).map(option).sort((a, b) => a.name.localeCompare(b.name, 'it'));
 }
 
 /**
@@ -79,33 +92,41 @@ export function rankDishes(p: PhotoPredictions): { key: DishKey; score: number }
   return [...best.entries()].map(([key, score]) => ({ key, score })).sort((a, b) => b.score - a.score);
 }
 
-/** Main dish if confident enough, plus the other plausible ones as candidates. */
+/**
+ * Main dish if confident enough, plus the other plausible ones as candidates.
+ * Otherwise no estimate at all: "unsure" with candidates to tap, or "notFood"
+ * when no dish of the table is plausible or the food model sees background.
+ */
 export function pickDish(p: PhotoPredictions): PlateEstimate {
   const ranked = rankDishes(p).filter((d) => d.score >= MIN_CANDIDATE);
   const [top] = ranked;
   if (top && top.score >= MIN_CONFIDENCE) {
     const main = option(top.key);
     return {
+      status: 'recognized',
       name: main.name,
       kcal: main.kcal,
-      recognized: true,
       candidates: ranked.slice(1, 1 + MAX_CANDIDATES).map((d) => option(d.key)),
     };
   }
+  const background = p.food.find((x) => x.labelId === 0)?.score ?? 0;
+  if (ranked.length === 0 || background >= BACKGROUND_MIN) {
+    return { status: 'notFood', name: '', kcal: null, candidates: [] };
+  }
   return {
-    name: UNKNOWN_NAME,
-    kcal: UNKNOWN_PLATE,
-    recognized: false,
+    status: 'unsure',
+    name: '',
+    kcal: null,
     candidates: ranked.slice(0, MAX_CANDIDATES).map((d) => option(d.key)),
   };
 }
 
-const UNKNOWN: PlateEstimate = { name: UNKNOWN_NAME, kcal: UNKNOWN_PLATE, recognized: false, candidates: [] };
+const UNKNOWN: PlateEstimate = { status: 'unsure', name: '', kcal: null, candidates: [] };
 
 /**
  * On-device estimate of the captured still: what it is from two models, kcal range
- * from the USDA-based table. `photo` is null in voice-only mode or when the capture
- * failed; any inference error also falls back to the generic estimate.
+ * from the USDA-based table. `photo` is null when the capture failed; that and any
+ * inference error give "unsure" with no estimate, so the user picks the dish.
  */
 export async function estimatePlate(photo: Image | null): Promise<PlateEstimate> {
   if (!photo) return UNKNOWN;

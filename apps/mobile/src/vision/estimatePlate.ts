@@ -27,10 +27,12 @@ export interface PlateEstimate {
 }
 
 /**
- * Minimum model score to trust a dish. Product assumption, to tune on real plates:
- * below it the user gets the generic estimate instead of a confident wrong name.
+ * Minimum model score to trust a dish. Product assumption, tuned on a first handful
+ * of real photos (a plate of spaghetti scored 0.85, a whole apple came out as
+ * "apple pie" at 0.33): below it the user gets the generic estimate instead of a
+ * confident wrong name. To revisit with more photos.
  */
-export const MIN_CONFIDENCE = 0.3;
+export const MIN_CONFIDENCE = 0.4;
 
 /**
  * Generic range when the dish is not recognized. Product assumption (not from a

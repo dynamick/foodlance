@@ -75,20 +75,20 @@ export function resolveFlags(cache: CachedFlags | null, now: number): FlagValues
 
 interface RemoteConfig {
   url: string;
-  anonKey: string;
+  publishableKey: string;
 }
 
 /**
- * Backend for the flags: the Supabase project URL and its public anon key
- * (readable by design; row level security decides what it can do). Both come
+ * Backend for the flags: the Supabase project URL and its publishable key
+ * (public by design; row level security decides what it can do). Both come
  * from EXPO_PUBLIC_ variables at build time. Unset means no remote flags and
  * no network request at all.
  */
 export function remoteFlagsConfig(): RemoteConfig | null {
   const url = process.env.EXPO_PUBLIC_SUPABASE_URL?.trim();
-  const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY?.trim();
-  if (!url || !anonKey || !url.startsWith('https://')) return null;
-  return { url: url.replace(/\/+$/, ''), anonKey };
+  const publishableKey = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
+  if (!url || !publishableKey || !url.startsWith('https://')) return null;
+  return { url: url.replace(/\/+$/, ''), publishableKey };
 }
 
 /**
@@ -100,7 +100,8 @@ export async function fetchRemoteFlags(config: RemoteConfig): Promise<Partial<Fl
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
     const res = await fetch(`${config.url}/rest/v1/feature_flags?select=key,enabled`, {
-      headers: { apikey: config.anonKey, Authorization: `Bearer ${config.anonKey}`, Accept: 'application/json' },
+      // Publishable keys are not JWTs: they go only in `apikey`, never as Bearer.
+      headers: { apikey: config.publishableKey, Accept: 'application/json' },
       signal: controller.signal,
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);

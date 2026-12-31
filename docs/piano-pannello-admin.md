@@ -61,7 +61,11 @@ invia eventi minimi     ───────►   Edge Function "ingest"
 - ~~Banner pubblicitari~~ **Deciso: Google AdMob**, con i vincoli di §6.
 - Parere di Legal/Compliance e DPIA; aggiornamento dell'informativa.
 
-### Fase 1 · Backend (circa 2–3 giorni)
+### Fase 1 · Backend (circa 2–3 giorni) · **scritta e provata in locale, non ancora su Supabase**
+- Fatto: migrazione `supabase/migrations/20261231120000_admin_panel.sql`, job notturno `20261231120100_usage_cron.sql`, Edge Function `supabase/functions/ingest`, test della validazione (`npm run test:functions`) e delle regole d'accesso su Postgres in Docker (`npm run test:db`).
+- Scelte rispetto alla bozza: gli admin sono in una tabella `private.admins` letta a ogni richiesta (togliere una riga vale subito) e l'accesso richiede la verifica in due passaggi (`aal2` nel token); le statistiche escono solo da funzioni che controllano l'admin; la chiave pubblicabile va solo nell'header `apikey`; per le tabelle nuove i permessi sono dati in modo esplicito (dal 2026 Supabase non le espone più in automatico).
+- Da fare sul progetto vero: creare il progetto UE, applicare le migrazioni, pubblicare la funzione con `--no-verify-jwt`, attivare MFA, chiudere le iscrizioni, creare l'utente admin e inserirlo in `private.admins`, verificare il job pg_cron.
+- Bozza originale:
 - Progetto Supabase UE (operazione remota, da confermare) e chiavi solo in variabili d'ambiente.
 - Migrazione: `feature_flags` (key, enabled, payload JSON, aggiornato da, quando), `usage_events`, `usage_daily`, `admin_audit` (chi ha cambiato quale flag).
 - Policy RLS: flag in sola lettura per tutti, scrittura solo admin; statistiche leggibili solo dall'admin tramite RPC.
@@ -70,8 +74,8 @@ invia eventi minimi     ───────►   Edge Function "ingest"
 - Test delle policy: un utente anonimo non legge le statistiche né modifica i flag.
 
 ### Fase 2 · Feature flag nell'app (circa 1–2 giorni) · **fatta**
-- Implementata in `apps/mobile/src/flags.ts` e `src/state/flagsStore.tsx`. Senza `EXPO_PUBLIC_SUPABASE_URL` e `EXPO_PUBLIC_SUPABASE_ANON_KEY` (vedi `apps/mobile/.env.example`) l'app non fa nessuna richiesta di rete e usa i default.
-- Contratto con la fase 1: tabella `feature_flags` con colonne `key text primary key` e `enabled boolean`, letta con la chiave pubblica via REST. Chiavi sconosciute e valori non booleani vengono scartati.
+- Implementata in `apps/mobile/src/flags.ts` e `src/state/flagsStore.tsx`. Senza `EXPO_PUBLIC_SUPABASE_URL` e `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (vedi `apps/mobile/.env.example`) l'app non fa nessuna richiesta di rete e usa i default.
+- Contratto con la fase 1: tabella `feature_flags` con colonne `key text primary key` e `enabled boolean`, letta con la chiave pubblicabile (publishable key, solo nell'header `apikey`) via REST. Chiavi sconosciute e valori non booleani vengono scartati.
 - Lettura all'avvio e al ritorno in primo piano, al massimo ogni 15 minuti; cache valida 7 giorni, poi si torna ai default.
 - `useFlag('ads_banner')`: legge i flag all'avvio e al ritorno in primo piano, con cache nelle impostazioni cifrate.
 - Valori di default nel codice, **spenti**: senza rete o con un errore l'app funziona come oggi.

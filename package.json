@@ -13,6 +13,8 @@
     "api:dev": "npm run dev -w services/api",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
+    "test:functions": "node --experimental-strip-types --no-warnings --test supabase/functions/ingest/validate.test.ts",
+    "test:db": "sh supabase/tests/run.sh",
     "check": "npm run typecheck && npm run test"
   },
   "engines": {

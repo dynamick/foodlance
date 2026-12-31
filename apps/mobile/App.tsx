@@ -13,7 +13,6 @@ import { colors } from './src/theme';
 function Root() {
   const { settings, ready, setSetting } = useSettings();
   const { hasPermission, canRequestPermission, requestPermission } = useCameraPermission();
-  const [voiceOnly, setVoiceOnly] = useState(false);
   // Shows "Passo 3 di 3" only when the permission screen follows the onboarding.
   const [justOnboarded, setJustOnboarded] = useState(false);
 
@@ -35,7 +34,7 @@ function Root() {
     );
   }
 
-  if (!hasPermission && !voiceOnly) {
+  if (!hasPermission) {
     return (
       <>
         <CameraPermissionScreen
@@ -43,7 +42,6 @@ function Root() {
           onRequest={() => {
             void requestPermission();
           }}
-          onVoiceOnly={() => setVoiceOnly(true)}
           stepLabel={justOnboarded ? 'Passo 3 di 3' : undefined}
         />
         <StatusBar style="dark" />
@@ -53,7 +51,7 @@ function Root() {
 
   return (
     <>
-      <CameraHomeScreen voiceOnly={!hasPermission} />
+      <CameraHomeScreen />
       <StatusBar style="light" />
     </>
   );

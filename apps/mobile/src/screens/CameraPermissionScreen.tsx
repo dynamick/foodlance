@@ -5,7 +5,6 @@ interface Props {
   /** True when the OS can still show the permission prompt. */
   canRequest: boolean;
   onRequest: () => void;
-  onVoiceOnly: () => void;
   /** "Passo 3 di 3" when shown right after the onboarding. */
   stepLabel?: string;
 }
@@ -15,7 +14,7 @@ interface Props {
  * after the user taps "Consenti fotocamera". When the permission was denied,
  * the only way back is the system Settings.
  */
-export function CameraPermissionScreen({ canRequest, onRequest, onVoiceOnly, stepLabel }: Props) {
+export function CameraPermissionScreen({ canRequest, onRequest, stepLabel }: Props) {
   return (
     <View style={styles.screen}>
       <View style={styles.illustration}>
@@ -40,9 +39,6 @@ export function CameraPermissionScreen({ canRequest, onRequest, onVoiceOnly, ste
         >
           <Text style={styles.primaryText}>{canRequest ? 'Consenti fotocamera' : 'Apri Impostazioni'}</Text>
         </Pressable>
-        <Pressable style={[styles.button, styles.secondary]} accessibilityRole="button" onPress={onVoiceOnly}>
-          <Text style={styles.secondaryText}>Usa solo la voce</Text>
-        </Pressable>
       </View>
     </View>
   );
@@ -66,6 +62,4 @@ const styles = StyleSheet.create({
   button: { height: 56, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center' },
   primary: { backgroundColor: colors.primary },
   primaryText: { color: colors.white, fontSize: 17, fontWeight: '600' },
-  secondary: { backgroundColor: colors.white, borderWidth: 1.5, borderColor: colors.primary },
-  secondaryText: { color: colors.primary, fontSize: 17, fontWeight: '600' },
 });

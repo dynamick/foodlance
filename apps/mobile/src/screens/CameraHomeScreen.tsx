@@ -52,17 +52,12 @@ const CONFIRMATION_MS = 6_000;
 // Stop streaming after this long without interaction (design doc §8.2).
 const CAMERA_IDLE_TIMEOUT_MS = 30_000;
 
-interface Props {
-  /** When true the user chose voice-only mode: no camera preview at all. */
-  voiceOnly?: boolean;
-}
-
 /**
  * Home screen at steady state: full-screen camera with a single floating meal pill
  * and two actions. The camera runs only while the app is in the foreground, the
  * user has interacted recently and nothing covers the live preview.
  */
-export function CameraHomeScreen({ voiceOnly = false }: Props) {
+export function CameraHomeScreen() {
   const { todayDishes, persistence, addDish, removeDish, restoreDish, updateDish, clearDishes } = useMealStore();
   const { settings, resetSettings } = useSettings();
   const { dailyTargetKcal, noNumbers } = settings;
@@ -81,8 +76,8 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
 
   // Load the on-device food model while the user frames the plate.
   useEffect(() => {
-    if (!voiceOnly) preloadFoodModel();
-  }, [voiceOnly]);
+    preloadFoodModel();
+  }, []);
   // The still lives only in memory and only while the decision is open. It is released by dropping the reference (garbage collection),
   // not with dispose(): once passed as a prop to the native image view, React Native
   // freezes the object in dev, and Nitro's dispose() then throws "failed to define
@@ -98,7 +93,7 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
   const { idle, wake } = useIdleTimeout(CAMERA_IDLE_TIMEOUT_MS);
   const { photoOutput, capture } = usePlateCapture();
   // Stream only while aiming and nothing covers the preview.
-  const cameraActive = !voiceOnly && appActive && !idle && sheet !== 'expanded' && page === 'none' && aiming;
+  const cameraActive = appActive && !idle && sheet !== 'expanded' && page === 'none' && aiming;
 
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<Toast | null>(null);
@@ -199,15 +194,11 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
     ? `${summary.eatenKcal} / ${summary.plannedKcal} kcal`
     : `${summary.eatenKcal} kcal`;
 
-  const aimHint = voiceOnly
-    ? 'Descrivi il piatto a voce'
-    : idle
-      ? 'Tocca per riattivare la fotocamera'
-      : 'Passo 1 di 2 · Inquadra il piatto';
+  const aimHint = idle ? 'Tocca per riattivare la fotocamera' : 'Passo 1 di 2 · Inquadra il piatto';
 
   return (
     <View style={styles.screen} onTouchStart={wake}>
-      {voiceOnly ? null : <CameraBackground isActive={cameraActive} photoOutput={photoOutput} frozen={still} />}
+      <CameraBackground isActive={cameraActive} photoOutput={photoOutput} frozen={still} />
 
       <View style={styles.top}>
         {aiming ? (
@@ -231,9 +222,7 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
         ) : null}
       </View>
 
-      {voiceOnly ? null : (
-        <View style={styles.plateGuide} pointerEvents="none" accessibilityLabel="Area di inquadratura del piatto" />
-      )}
+      <View style={styles.plateGuide} pointerEvents="none" accessibilityLabel="Area di inquadratura del piatto" />
 
       {/* Overlays replace the pill and the actions while they are open. */}
       <View style={[styles.bottom, !aiming && styles.hidden]} pointerEvents={aiming ? 'auto' : 'none'}>
@@ -250,9 +239,6 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
         </Pressable>
 
         <View style={styles.actions}>
-          <Pressable style={styles.talk} accessibilityRole="button" onPress={() => { /* TODO: on-device ASR */ }}>
-            <Text style={styles.talkText}>Parla</Text>
-          </Pressable>
           <Pressable
             style={[styles.done, busy && styles.doneBusy]}
             accessibilityRole="button"
@@ -342,7 +328,7 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.camera, paddingHorizontal: 24, paddingTop: 64, paddingBottom: 40 },
   top: { alignItems: 'center' },
-  topRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  topRow: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', gap: 8 },
   shrink: { flexShrink: 1 },
   finish: { marginLeft: 'auto', backgroundColor: colors.white },
   finishText: { color: colors.ink, fontSize: 15, fontWeight: '700' },
@@ -368,18 +354,9 @@ const styles = StyleSheet.create({
   },
   chipText: { color: colors.ink, fontSize: 15, fontWeight: '600' },
   dot: { width: 10, height: 10, borderRadius: 5 },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  talk: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: colors.white,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  talkText: { color: colors.ink, fontSize: 15, fontWeight: '600' },
+  actions: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch' },
   done: {
-    width: 200,
+    flex: 1,
     height: 56,
     borderRadius: radius.button,
     backgroundColor: colors.primary,

@@ -100,7 +100,7 @@ export function TodayScreen({
   onAnswerCheckIn,
   onOpenProgress,
   now, onClose, onOpenSettings, currentMeal, onChooseMeal, noNumbers = false }: Props) {
-  // "Apri fotocamera" sits where "Ho finito" was on the after-meal screen. On Android
+  // The camera button sits where "Ho finito" was on the after-meal screen. On Android
   // the release of the tap that opened this page reaches the new button too and
   // closes the page at once. A press counts only if its touch started on this page.
   const touchStarted = useRef(false);
@@ -241,8 +241,8 @@ export function TodayScreen({
         <Text style={styles.note}>Le stime sono indicative e non sostituiscono il parere di un professionista.</Text>
       </ScrollView>
 
-      <Pressable style={styles.primary} accessibilityRole="button" onPress={ownTap(onClose)}>
-        <Text style={styles.primaryText}>Apri fotocamera</Text>
+      <Pressable style={styles.primary} accessibilityRole="button" accessibilityHint="Apre la fotocamera" onPress={ownTap(onClose)}>
+        <Text style={styles.primaryText}>Fotografa cosa stai per mangiare</Text>
       </Pressable>
     </View>
   );

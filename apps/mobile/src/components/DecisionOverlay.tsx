@@ -2,14 +2,17 @@ import { useEffect, useMemo, useState } from 'react';
 import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 import { adjustRange, decidePlate, type KcalRange, type PlateDecision } from '@foodlance/budget-engine';
 import { colors, radius } from '../theme';
-import type { PlateEstimate } from '../vision/estimatePlate';
+import type { DishOption, PlateEstimate } from '../vision/estimatePlate';
 
 interface Props {
   estimate: PlateEstimate;
   /** kcal still available for the current meal (planned - eaten). */
   budgetKcal: number;
-  /** `kcal`: recommended portion; `served`: whole plate after the quick-question answer. */
-  onConfirm: (result: { kcal: KcalRange; served: KcalRange; decision: PlateDecision }) => void;
+  /**
+   * `name`: the dish (possibly picked by the user); `kcal`: recommended portion;
+   * `served`: whole plate after the quick-question answer.
+   */
+  onConfirm: (result: { name: string; kcal: KcalRange; served: KcalRange; decision: PlateDecision }) => void;
   onCancel: () => void;
   /** Hide the kcal range (settings): advice and traffic light stay. */
   noNumbers?: boolean;
@@ -33,12 +36,20 @@ function badge(d: PlateDecision): string {
  */
 export function DecisionOverlay({ estimate, budgetKcal, onConfirm, onCancel, noNumbers = false }: Props) {
   const [answer, setAnswer] = useState<number | null>(null);
+  // A dish the user picked among the candidates: it replaces the models' guess.
+  const [picked, setPicked] = useState<DishOption | null>(null);
 
-  // Local recalculation on every answer, no new inference (design doc §4).
+  const dishName = picked ? picked.name : estimate.name;
+  const recognized = picked !== null || estimate.recognized;
+  // The quick question refers to the models' dish, so it hides once the user picks another.
+  const question = picked ? undefined : estimate.question;
+
+  // Local recalculation on every answer or pick, no new inference (design doc §4).
   const plateKcal = useMemo(() => {
-    const picked = answer === null ? undefined : estimate.question?.answers[answer];
-    return picked ? adjustRange(estimate.kcal, picked.delta) : estimate.kcal;
-  }, [answer, estimate]);
+    if (picked) return picked.kcal;
+    const chosen = answer === null ? undefined : estimate.question?.answers[answer];
+    return chosen ? adjustRange(estimate.kcal, chosen.delta) : estimate.kcal;
+  }, [answer, estimate, picked]);
   const decision = useMemo(() => decidePlate(budgetKcal, plateKcal), [budgetKcal, plateKcal]);
   const green = decision.light === 'green';
 
@@ -58,9 +69,7 @@ export function DecisionOverlay({ estimate, budgetKcal, onConfirm, onCancel, noN
 
       <View style={styles.bottom}>
         <View style={styles.card} accessibilityLiveRegion="polite">
-          <Text style={styles.dishName}>
-            {estimate.recognized ? estimate.name : 'Non riconosco bene il piatto: stima generica'}
-          </Text>
+          <Text style={styles.dishName}>{recognized ? dishName : 'Non riconosco bene il piatto: stima generica'}</Text>
           {noNumbers ? null : (
             <>
               <Text style={styles.muted}>Stima per questo piatto</Text>
@@ -76,11 +85,34 @@ export function DecisionOverlay({ estimate, budgetKcal, onConfirm, onCancel, noN
           </View>
         </View>
 
-        {estimate.question ? (
+        {estimate.candidates.length > 0 ? (
           <View style={styles.question}>
-            <Text style={styles.questionText}>{estimate.question.text}</Text>
+            <Text style={styles.questionText}>{estimate.recognized ? 'Non è questo? Tocca' : 'È uno di questi?'}</Text>
             <View style={styles.answers}>
-              {estimate.question.answers.map((a, i) => {
+              {estimate.candidates.map((c) => {
+                const selected = picked?.key === c.key;
+                return (
+                  <Pressable
+                    key={c.key}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    // Tapping the selected dish again goes back to the models' guess.
+                    onPress={() => setPicked(selected ? null : c)}
+                    style={[styles.answer, selected && styles.answerSelected]}
+                  >
+                    <Text style={[styles.answerText, selected && styles.answerTextSelected]}>{c.name}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        ) : null}
+
+        {question ? (
+          <View style={styles.question}>
+            <Text style={styles.questionText}>{question.text}</Text>
+            <View style={styles.answers}>
+              {question.answers.map((a, i) => {
                 const selected = answer === i;
                 return (
                   <Pressable
@@ -103,7 +135,7 @@ export function DecisionOverlay({ estimate, budgetKcal, onConfirm, onCancel, noN
           style={styles.primary}
           accessibilityRole="button"
           accessibilityHint="Registra la porzione consigliata nel pasto in corso"
-          onPress={() => onConfirm({ kcal: decision.portionKcal, served: plateKcal, decision })}
+          onPress={() => onConfirm({ name: dishName, kcal: decision.portionKcal, served: plateKcal, decision })}
         >
           <Text style={styles.primaryText}>Fatto, registra</Text>
         </Pressable>
@@ -160,7 +192,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   questionText: { color: colors.ink, fontSize: 16, fontWeight: '600' },
-  answers: { flexDirection: 'row', gap: 8 },
+  answers: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   answer: { borderRadius: radius.pill, paddingHorizontal: 18, paddingVertical: 8, backgroundColor: colors.line },
   answerSelected: { backgroundColor: colors.primary },
   answerText: { color: colors.ink, fontSize: 15, fontWeight: '600' },

@@ -53,6 +53,20 @@ export function toScores(buffer: ArrayBuffer, kind: InputKind): Float32Array {
   return out;
 }
 
+/** Turns logits into probabilities (numerically stable softmax). */
+export function softmax(logits: Float32Array): Float32Array {
+  let max = -Infinity;
+  for (let i = 0; i < logits.length; i++) if (logits[i] > max) max = logits[i];
+  const out = new Float32Array(logits.length);
+  let sum = 0;
+  for (let i = 0; i < logits.length; i++) {
+    out[i] = Math.exp(logits[i] - max);
+    sum += out[i];
+  }
+  for (let i = 0; i < out.length; i++) out[i] /= sum;
+  return out;
+}
+
 /** Indices of the `k` highest scores, best first. */
 export function topK(scores: Float32Array, k: number): { index: number; score: number }[] {
   const best: { index: number; score: number }[] = [];

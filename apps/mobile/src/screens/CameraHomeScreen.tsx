@@ -152,10 +152,19 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
     }
   };
 
-  const confirmDecision = ({ kcal, served }: { kcal: KcalRange; served: KcalRange; decision: PlateDecision }) => {
+  const confirmDecision = ({
+    name,
+    kcal,
+    served,
+  }: {
+    name: string;
+    kcal: KcalRange;
+    served: KcalRange;
+    decision: PlateDecision;
+  }) => {
     if (flow.step !== 'decision') return;
     // Classify again at confirm time: the screen may have been open across a slot boundary.
-    const dish = addDish({ name: flow.estimate.name, kcal, served, meal: classifyMealByTime(new Date()).type });
+    const dish = addDish({ name, kcal, served, meal: classifyMealByTime(new Date()).type });
     setStill(null);
     setFlow({ step: 'after', dishId: dish.id });
   };

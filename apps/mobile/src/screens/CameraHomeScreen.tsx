@@ -31,6 +31,7 @@ import { usePlateCapture } from '../hooks/usePlateCapture';
 import type { Image } from 'react-native-nitro-image';
 import { formatKg, goalTargetKcal, localDay } from '../goal';
 import { MEAL_LABELS, mealGuideText } from '../meals';
+import { portionShort } from '../portionText';
 import { useMealStore } from '../state/mealStore';
 import { useWeightStore } from '../state/weightStore';
 import { usePastDayTotals } from '../hooks/usePastDayTotals';
@@ -192,6 +193,7 @@ export function CameraHomeScreen() {
     name,
     kcal,
     served,
+    decision,
   }: {
     name: string;
     kcal: KcalRange;
@@ -202,7 +204,9 @@ export function CameraHomeScreen() {
     const dish = addDish({ name, kcal, served, meal: currentMeal });
     backToCamera();
     // Back to step 1 at once: the next dish can be framed right away.
-    const what = noNumbers ? dish.name : `${dish.name}, circa ${kcalMidpoint(kcal)} kcal`;
+    const share = portionShort(decision);
+    const parts = [dish.name, share, noNumbers ? null : `circa ${kcalMidpoint(kcal)} kcal`];
+    const what = parts.filter(Boolean).join(', ');
     // The guide's verdict on the meal, with this dish included (the store updates later).
     const after = [...todayDishes, dish];
     const meal = summarizeMeal(after, currentMeal, targetKcal);

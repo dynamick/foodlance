@@ -142,7 +142,7 @@ export function dayGuideText(
     case 'start':
       return {
         title: 'La giornata è tutta da costruire',
-        body: `Prima di mangiare, fotografa il piatto: ti dico quanto prenderne.${left}${room}`,
+        body: `Prima di mangiare, fotografa il piatto: ti dico quanto servirtene.${left}${room}`,
         tone: 'ink',
       };
     case 'over':

@@ -29,7 +29,7 @@ Principi guida:
 Sopra il piatto, un overlay leggero mostra:
 
 - **Intervallo calorico stimato**, es. "380–460 kcal".
-- **Porzione consigliata in percentuale**, es. "Mangia il 70% del piatto".
+- **Porzione consigliata come frazione pratica**, es. "Servine circa due terzi", con un consiglio su come farlo (mettere da parte il resto prima di iniziare, per un altro pasto).
 - **Un solo micro-widget di Generative UI**, solo se pertinente (vedi §4).
 
 L'overlay appare solo dopo che l'inquadratura è stabile per almeno ~1,5 s, per evitare sfarfallii.
@@ -65,8 +65,13 @@ Regole:
 ```
 kcal_piatto_intero   = stima da segmentazione + volume + densità calorica
 ratio_consigliato    = min(1, Budget_pasto / kcal_piatto_intero)
-porzione_consigliata = round(ratio_consigliato × 100)  →  "Mangia il X% del piatto"
+porzione_consigliata = frazione pratica più grande ≤ ratio_consigliato
+                       (quasi tutto 90%, tre quarti, due terzi, metà, un terzo, un quarto)
+                       →  "Servine circa due terzi"
 ```
+
+- **Indicazioni pratiche, non percentuali** (decisione v1): una frazione si serve a occhio con forchetta o coltello, un 70% no. La frazione si arrotonda per difetto, così seguire il consiglio non supera mai il budget; le kcal registrate sono quelle della frazione detta. Il budget non usato passa ai pasti successivi.
+- Il consiglio parla di **quanto servire**, non di quanto lasciare: il resto si mette da parte prima di iniziare, per un altro pasto, così non resta cibo nel piatto e non si spreca.
 
 - Si usa il **limite superiore** dell'intervallo (`kcal_max`) per il consiglio, per non sovrastimare il margine.
 - Se `ratio = 1`, il messaggio è di conferma ("Il piatto rientra nel tuo budget"), mai di rassicurazione forzata.
@@ -182,7 +187,7 @@ Obiettivo: stimare il cibo effettivamente ingerito come differenza tra quanto se
 3. **Calcolo:** `kcal_ingerite = kcal_servite × (1 − frazione_residua)`.
 4. **Conferma:** se la confidenza è bassa (piatto spostato, luce diversa, cibo coperto), l'app chiede: "Hai lasciato circa un quarto del piatto?" con quattro chip rapidi. La conferma manuale ha sempre la precedenza.
 
-**Decisione v1 (semplificazione del flusso):** la riconciliazione è un passo 3 facoltativo, senza seconda foto. Dopo "Registra il piatto" l'app torna subito alla fotocamera; nel pannello del pasto ogni piatto non ancora confermato mostra "Ne hai lasciato?", che apre "Quanto ne hai mangiato?" con quattro chip (tutto, tre quarti, metà, un quarto). Se l'utente non risponde, resta registrata la porzione consigliata. La stima automatica degli avanzi da foto (punti 2 e 4) resta un'evoluzione futura.
+**Decisione v1 (semplificazione del flusso):** la riconciliazione è un passo 3 facoltativo, senza seconda foto. Dopo "Registra il piatto" l'app torna subito alla fotocamera; nel pannello del pasto ogni piatto non ancora confermato mostra "Ne hai mangiato meno?", che apre "Quanto ne hai mangiato?" con quattro chip (tutto, tre quarti, metà, un quarto). Se l'utente non risponde, resta registrata la porzione consigliata. La stima automatica degli avanzi da foto (punti 2 e 4) resta un'evoluzione futura.
 
 Nota: la riconciliazione è il punto più fragile del sistema (allineamento tra le due immagini, angolo diverso, cibo mescolato). Va validata presto con test reali.
 
@@ -253,7 +258,7 @@ Alternativa valida: **Flutter** con plugin camera e platform channel per l'ML. S
 │                              │
 │      ┌──────────────┐        │   ← Overlay (stato 2)
 │      │ 380–460 kcal │        │
-│      │ Mangia il 70%│        │
+│      │ Servine 2/3  │        │
 │      └──────────────┘        │
 │                              │
 │   "Senza parmigiano?" [chip] │   ← Generative UI (max 1)

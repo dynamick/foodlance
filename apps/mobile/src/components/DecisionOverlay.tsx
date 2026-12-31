@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 import { adjustRange, decidePlate, type KcalRange, type PlateDecision } from '@foodlance/budget-engine';
+import { portionHeadline, portionTip } from '../portionText';
 import { colors, radius } from '../theme';
 import type { DishOption, PlateEstimate } from '../vision/estimatePlate';
 
@@ -18,12 +19,6 @@ interface Props {
   noNumbers?: boolean;
 }
 
-function headline(d: PlateDecision): string {
-  if (d.message === 'fits') return 'Il piatto rientra nel tuo budget';
-  if (d.minimal) return 'Se hai fame, una porzione piccola: circa un quarto';
-  return `Mangia il ${d.percent}% del piatto`;
-}
-
 function badge(d: PlateDecision): string {
   if (d.message === 'fits') return 'Ci sei';
   if (d.message === 'near') return 'Vicino al budget';
@@ -32,7 +27,7 @@ function badge(d: PlateDecision): string {
 
 /**
  * State 2 of the flow (Figma 05 · Decisione): estimate range, recommended share of
- * the plate, soft traffic light and at most one quick question, over the camera.
+ * the plate as a practical fraction with a tip to serve it, soft traffic light and at most one quick question, over the camera.
  */
 export function DecisionOverlay({ estimate, budgetKcal, onConfirm, onCancel, noNumbers = false }: Props) {
   const [answer, setAnswer] = useState<number | null>(null);
@@ -78,7 +73,8 @@ export function DecisionOverlay({ estimate, budgetKcal, onConfirm, onCancel, noN
               </Text>
             </>
           )}
-          <Text style={styles.headline}>{headline(decision)}</Text>
+          <Text style={styles.headline}>{portionHeadline(decision)}</Text>
+          <Text style={styles.tip}>{portionTip(decision)}</Text>
           <View style={[styles.badge, { backgroundColor: green ? '#DDF3E6' : colors.amberLight }]}>
             <View style={[styles.dot, { backgroundColor: green ? colors.green : colors.amber }]} />
             <Text style={[styles.badgeText, { color: green ? colors.primary : colors.amberInk }]}>{badge(decision)}</Text>
@@ -170,6 +166,7 @@ const styles = StyleSheet.create({
   bottom: { marginTop: 'auto', gap: 12 },
   card: { backgroundColor: colors.white, borderRadius: radius.card, padding: 20, gap: 6, alignItems: 'flex-start' },
   muted: { color: colors.muted, fontSize: 14 },
+  tip: { color: colors.muted, fontSize: 14, lineHeight: 19, marginTop: 4 },
   dishName: { color: colors.ink, fontSize: 17, fontWeight: '600' },
   range: { color: colors.ink, fontSize: 30, fontWeight: '700' },
   headline: { color: colors.primary, fontSize: 20, fontWeight: '600' },

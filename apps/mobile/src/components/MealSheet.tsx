@@ -129,7 +129,7 @@ export function MealSheet({ summary, next, dishes, expanded, onExpand, onCollaps
                     onPress={() => onLeftovers(dish)}
                     style={styles.delete}
                   >
-                    <Text style={styles.leftoversText}>Ne hai lasciato?</Text>
+                    <Text style={styles.leftoversText}>Ne hai mangiato meno?</Text>
                   </Pressable>
                 ) : null}
                 {expanded ? (

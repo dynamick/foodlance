@@ -27,6 +27,8 @@ interface Props {
   /** Adaptive-goal proposal, when there is one. */
   checkIn: CheckIn | null;
   onAnswerCheckIn: (accept: boolean) => void;
+  /** Opens "Andamento": past weeks and the journey to the goal. */
+  onOpenProgress: () => void;
   onOpenGoal: () => void;
   now: Date;
   onClose: () => void;
@@ -96,6 +98,7 @@ export function TodayScreen({
   todayTargetKcal,
   checkIn,
   onAnswerCheckIn,
+  onOpenProgress,
   now, onClose, onOpenSettings, currentMeal, onChooseMeal, noNumbers = false }: Props) {
   // "Apri fotocamera" sits where "Ho finito" was on the after-meal screen. On Android
   // the release of the tap that opened this page reaches the new button too and
@@ -170,6 +173,9 @@ export function TodayScreen({
             ))}
           </View>
           <Text style={styles.cardBody}>{weekCardText(week, todayTargetKcal, noNumbers)}</Text>
+          <Pressable accessibilityRole="button" hitSlop={8} onPress={ownTap(onOpenProgress)}>
+            <Text style={styles.cardAction}>Vedi le settimane passate</Text>
+          </Pressable>
         </View>
 
         {checkInCard ? (
@@ -195,8 +201,8 @@ export function TodayScreen({
               <Pressable accessibilityRole="button" hitSlop={8} onPress={ownTap(onWeighIn)}>
                 <Text style={styles.cardAction}>{weight.weighInDue ? 'Registra il peso di oggi' : 'Aggiorna il peso'}</Text>
               </Pressable>
-              <Pressable accessibilityRole="button" hitSlop={8} onPress={ownTap(onOpenGoal)}>
-                <Text style={styles.cardLink}>Obiettivo</Text>
+              <Pressable accessibilityRole="button" hitSlop={8} onPress={ownTap(onOpenProgress)}>
+                <Text style={styles.cardLink}>Andamento</Text>
               </Pressable>
             </View>
           </View>

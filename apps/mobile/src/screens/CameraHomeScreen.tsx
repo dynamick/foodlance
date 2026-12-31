@@ -22,6 +22,7 @@ import { EatenOverlay } from '../components/EatenOverlay';
 import { MealSheet } from '../components/MealSheet';
 import { SettingsScreen } from '../components/SettingsScreen';
 import { GoalScreen } from '../components/GoalScreen';
+import { ProgressScreen } from '../components/ProgressScreen';
 import { TodayScreen } from '../components/TodayScreen';
 import { WeighInOverlay } from '../components/WeighInOverlay';
 import { useAppActive } from '../hooks/useAppActive';
@@ -107,9 +108,9 @@ export function CameraHomeScreen() {
 
   const [sheet, setSheet] = useState<SheetState>('closed');
   // Full-screen pages over the camera: Figma 07 · Oggi and 08 · Impostazioni.
-  const [page, setPage] = useState<'none' | 'day' | 'settings' | 'goal'>('none');
+  const [page, setPage] = useState<'none' | 'day' | 'settings' | 'goal' | 'progress'>('none');
   // Where "Chiudi" on the goal screen goes back to.
-  const [goalFrom, setGoalFrom] = useState<'day' | 'settings'>('day');
+  const [goalFrom, setGoalFrom] = useState<'day' | 'settings' | 'progress'>('day');
   const [weighing, setWeighing] = useState(false);
   const [flow, setFlow] = useState<Flow>({ step: 'aim' });
 
@@ -276,7 +277,7 @@ export function CameraHomeScreen() {
     showToast(noNumbers ? 'Obiettivo aggiornato' : `Obiettivo aggiornato: circa ${target} kcal al giorno`);
   };
 
-  const openGoal = (from: 'day' | 'settings') => {
+  const openGoal = (from: 'day' | 'settings' | 'progress') => {
     setGoalFrom(from);
     setPage('goal');
   };
@@ -422,6 +423,7 @@ export function CameraHomeScreen() {
           todayTargetKcal={targetKcal}
           checkIn={checkIn}
           onAnswerCheckIn={answerCheckIn}
+          onOpenProgress={() => setPage('progress')}
           onWeighIn={() => setWeighing(true)}
           onOpenGoal={() => openGoal('day')}
         />
@@ -432,6 +434,10 @@ export function CameraHomeScreen() {
       ) : null}
 
       {page === 'goal' ? <GoalScreen onClose={() => setPage(goalFrom)} /> : null}
+
+      {page === 'progress' ? (
+        <ProgressScreen onClose={backToDay} onOpenGoal={() => openGoal('progress')} todayEatenKcal={todayEaten} />
+      ) : null}
 
       {page === 'day' && weighing ? (
         <WeighInOverlay lastKg={weighIns[0]?.kg} onSave={saveWeighIn} onCancel={() => setWeighing(false)} />

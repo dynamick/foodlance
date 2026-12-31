@@ -33,7 +33,7 @@ export interface WeekSummary {
   recoveryKcal: number;
 }
 
-function addDays(day: string, n: number): string {
+export function addDays(day: string, n: number): string {
   const d = new Date(Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1, Number(day.slice(8, 10)) + n));
   return d.toISOString().slice(0, 10);
 }

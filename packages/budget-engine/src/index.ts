@@ -8,3 +8,4 @@ export * from './decision';
 export * from './guidance';
 export * from './goal';
 export * from './week';
+export * from './history';

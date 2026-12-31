@@ -57,8 +57,8 @@ invia eventi minimi     ───────►   Edge Function "ingest"
 
 ### Fase 0 · Decisioni (prima di scrivere codice)
 - ~~Consenso alle statistiche~~ **Deciso il 31/12/2026: opt-in, interruttore spento di default.** Nessun dato di utilizzo parte finché l'utente non lo accende; chi non risponde non viene contato.
-- Pannello solo nell'app o anche in una pagina web per la consultazione da computer.
-- Banner pubblicitari: se e quali (vedi §6).
+- ~~Dove vive il pannello~~ **Deciso: nell'app.** Un pulsante nelle Impostazioni apre una scheda riservata all'amministratore (vedi fase 4).
+- ~~Banner pubblicitari~~ **Deciso: Google AdMob**, con i vincoli di §6.
 - Parere di Legal/Compliance e DPIA; aggiornamento dell'informativa.
 
 ### Fase 1 · Backend (circa 2–3 giorni)
@@ -81,7 +81,8 @@ invia eventi minimi     ───────►   Edge Function "ingest"
 - Test automatico: nessun valore di salute nel payload.
 
 ### Fase 4 · Accesso amministratore (circa 1–2 giorni)
-- Accesso nascosto nelle Impostazioni, poi login Supabase (magic link o passkey) con MFA.
+- In fondo alle Impostazioni una riga discreta "Amministrazione". Il pulsante è visibile a tutti: la protezione non dipende dal nasconderlo, ma dal login e dalle regole sul server.
+- Il pulsante apre il login Supabase (magic link o passkey) con MFA. Dopo il primo accesso riuscito diventa "Pannello amministratore" e apre direttamente la scheda finché la sessione è valida.
 - Sessione in SecureStore, scadenza breve, "Esci" esplicito.
 - Se l'utente non è admin: messaggio neutro e nessun dato.
 
@@ -91,10 +92,13 @@ invia eventi minimi     ───────►   Edge Function "ingest"
 - **Utilizzo:** funzioni usate, piatti registrati al giorno, tasso di riconoscimento, versioni in uso.
 - Stati vuoti, errori di rete, aggiornamento con trascinamento.
 
-### Fase 6 · Banner pubblicitari (solo dopo la decisione di §6; circa 3–5 giorni)
-- SDK pubblicitario e nuova build EAS (modulo nativo); gestione del consenso (GDPR, ATT su iOS).
-- Solo annunci non personalizzati, mai nelle schermate di decisione o vicino a calorie e peso.
-- Spento di default tramite `ads_banner`.
+### Fase 6 · Banner AdMob (circa 3–5 giorni)
+- Account AdMob creato da te (dati fiscali e di pagamento solo tuoi); ID dell'app e delle unità pubblicitarie in `app.json` e variabili d'ambiente.
+- Libreria `react-native-google-mobile-ads` con il suo config plugin: download da autorizzare e licenza da verificare. Modulo nativo, quindi nuova build EAS.
+- Consenso con la piattaforma di Google (UMP, obbligatoria nello Spazio economico europeo) e richiesta ATT su iOS; senza consenso solo annunci non personalizzati.
+- Durante lo sviluppo solo le unità di test di Google, mai annunci reali sul proprio telefono.
+- Posizione: un banner in fondo a "Oggi" e ad "Andamento". Mai su fotocamera, decisione, pannello del pasto, obiettivo di peso o pesata.
+- Spento di default tramite `ads_banner`, acceso dal pannello.
 
 ### Fase 7 · Rilascio
 - Aggiornamento di README, documento di architettura, sito (sezione privacy) e informativa.
@@ -103,13 +107,14 @@ invia eventi minimi     ───────►   Edge Function "ingest"
 
 **Totale indicativo:** 2–3 settimane di lavoro senza i banner, 3–4 con i banner.
 
-## 6. Banner pubblicitari: punti da decidere
+## 6. Banner AdMob: vincoli
 
-- **Coerenza con il prodotto:** pubblicità in un'app per il peso rischia di mostrare cibo, diete o integratori a chi sta cercando di controllarsi; servono filtri di categoria severi.
+- **Coerenza con il prodotto:** in un'app per il peso gli annunci potrebbero proporre cibo, diete o integratori a chi sta cercando di controllarsi. Nella console AdMob vanno bloccate le categorie sensibili (perdita di peso, diete, integratori e simili; elenco da verificare nella console) e valutato il blocco di cibo e bevande.
 - **Privacy:** gli SDK pubblicitari raccolgono dati del dispositivo; contrasta con "nessun server, nessun account" del sito e richiede consenso esplicito.
 - **Store:** Apple e Google hanno regole più strette per le app di salute; da verificare con le policy correnti.
 - **Licenza:** il codice è Apache 2.0 con Commons Clause. Monetizzare la propria app è possibile, ma conviene confermarlo con Legal.
-- **Alternativa più semplice:** un "banner" interno (messaggio o promozione propria) gestito dai flag, senza SDK di terze parti.
+- **Dati per gli store:** con AdMob vanno dichiarati la raccolta dell'ID pubblicitario e i dati del dispositivo (Data safety su Google Play, etichetta privacy su App Store).
+- **Sito e onboarding:** la frase "senza server e senza account" va riscritta prima di accendere i banner.
 
 ## 7. Rischi
 

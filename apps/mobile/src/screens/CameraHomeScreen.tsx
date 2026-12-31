@@ -212,9 +212,21 @@ export function CameraHomeScreen({ voiceOnly = false }: Props) {
       <View style={styles.top}>
         {aiming ? (
           <View style={styles.topRow}>
-            <View style={styles.chip}>
-              <Text style={styles.chipText}>{aimHint}</Text>
+            <View style={[styles.chip, styles.shrink]}>
+              <Text style={styles.chipText} numberOfLines={2}>
+                {aimHint}
+              </Text>
             </View>
+            {/* Always-visible way out of the photo loop: nothing left to frame -> day summary. */}
+            <Pressable
+              style={[styles.chip, styles.finish]}
+              accessibilityRole="button"
+              accessibilityHint="Chiude la fotocamera e apre il riepilogo di oggi"
+              hitSlop={8}
+              onPress={backToDay}
+            >
+              <Text style={styles.finishText}>Ho finito</Text>
+            </Pressable>
           </View>
         ) : null}
       </View>
@@ -331,6 +343,9 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.camera, paddingHorizontal: 24, paddingTop: 64, paddingBottom: 40 },
   top: { alignItems: 'center' },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  shrink: { flexShrink: 1 },
+  finish: { marginLeft: 'auto', backgroundColor: colors.white },
+  finishText: { color: colors.ink, fontSize: 15, fontWeight: '700' },
   plateGuide: {
     alignSelf: 'center',
     marginTop: 120,

@@ -38,6 +38,11 @@ interface UsageStore {
 
 const UsageContext = createContext<UsageStore | null>(null);
 
+/** Development builds only: counts and outcomes, never event contents or ids. */
+function debug(message: string): void {
+  if (__DEV__) console.log(`[usage] ${message}`);
+}
+
 function appInfo(): UsageAppInfo | null {
   if (Platform.OS !== 'ios' && Platform.OS !== 'android') return null;
   let locale: string | undefined;
@@ -97,12 +102,18 @@ export function UsageProvider({ children }: { children: ReactNode }) {
   );
 
   const flush = useCallback(async () => {
-    if (!config || !app || flushing.current) return;
+    if (!config || !app) return;
+    if (flushing.current) {
+      debug('flush skipped: already sending');
+      return;
+    }
     flushing.current = true;
+    debug(`flush: ${queue.current.length} queued, ${forgetIds.current.length} to forget`);
     try {
       // Deletion requests first: they matter more than new events.
       for (const id of [...forgetIds.current]) {
         const result = await postUsage(config, forgetBody(id));
+        debug(`forget: ${result}`);
         if (result === 'failed') return;
         saveForget(forgetIds.current.filter((x) => x !== id));
       }
@@ -112,6 +123,7 @@ export function UsageProvider({ children }: { children: ReactNode }) {
       while (queue.current.length > 0 && consent.current && installId.current) {
         const batch = queue.current.slice(0, BATCH_SIZE);
         const result = await postUsage(config, eventsBody(installId.current, app, batch));
+        debug(`batch of ${batch.length}: ${result}`);
         if (result === 'failed') return;
         // Sent or refused for good: either way these events leave the queue.
         // New events are only appended, so the first `batch.length` are still these.
@@ -124,8 +136,12 @@ export function UsageProvider({ children }: { children: ReactNode }) {
 
   const track = useCallback(
     (name: UsageEventName, detail?: DishSource) => {
-      if (!available || !loaded.current || !consent.current || !installId.current) return;
+      if (!available || !loaded.current || !consent.current || !installId.current) {
+        debug(`not tracked (available ${available}, loaded ${loaded.current}, consent ${consent.current}, id ${!!installId.current})`);
+        return;
+      }
       saveQueue(enqueue(queue.current, name, new Date(), detail));
+      debug(`queued ${name}: ${queue.current.length} in queue`);
       if (queue.current.length >= FLUSH_AT) void flush();
     },
     [available, saveQueue, flush],
@@ -191,6 +207,7 @@ export function UsageProvider({ children }: { children: ReactNode }) {
     countOpen();
     void flush();
     const sub = AppState.addEventListener('change', (state) => {
+      debug(`app state ${state}`);
       if (state === 'active') {
         countOpen();
         if (queue.current.length > 0 || forgetIds.current.length > 0) void flush();

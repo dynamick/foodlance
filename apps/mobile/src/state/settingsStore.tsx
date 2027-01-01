@@ -11,6 +11,7 @@ import {
 import { getDatabase } from '../db/database';
 import { loadSettings, saveSetting } from '../db/settingsRepository';
 import { sanitizeCachedFlags, type CachedFlags } from '../flags';
+import { isInstallId, sanitizeIds, sanitizeQueue, type QueuedEvent } from '../usage';
 
 /**
  * Meal picked by hand in "Oggi". It applies only on `day` (local YYYY-MM-DD) and while
@@ -43,6 +44,16 @@ export interface Settings {
   weighInReminder: boolean;
   /** Last feature flags read from the server (not personal data); null = defaults. */
   remoteFlags: CachedFlags | null;
+  /** Opt-in anonymous usage statistics (Impostazioni). Off by default. */
+  statsConsent: boolean;
+  /** Random id of this install for the statistics; null while they are off. */
+  installId: string | null;
+  /** Usage events not yet sent (no personal or health data, see usage.ts). */
+  usageQueue: QueuedEvent[];
+  /** Old install ids whose server data must still be deleted (sent when online). */
+  forgetIds: string[];
+  /** Local day of the last app_open event, so it counts once per day. */
+  lastOpenDay: string | null;
 }
 
 /** Bounds of the daily target the app accepts. Not a medical recommendation. */
@@ -67,6 +78,11 @@ export const DEFAULT_SETTINGS: Settings = {
   eveningReminder: false,
   weighInReminder: false,
   remoteFlags: null,
+  statsConsent: false,
+  installId: null,
+  usageQueue: [],
+  forgetIds: [],
+  lastOpenDay: null,
 };
 
 function bool(value: unknown, fallback: boolean): boolean {
@@ -135,6 +151,11 @@ function sanitize(raw: Record<string, unknown>): Settings {
     eveningReminder: bool(raw.eveningReminder, DEFAULT_SETTINGS.eveningReminder),
     weighInReminder: bool(raw.weighInReminder, DEFAULT_SETTINGS.weighInReminder),
     remoteFlags: sanitizeCachedFlags(raw.remoteFlags),
+    statsConsent: bool(raw.statsConsent, DEFAULT_SETTINGS.statsConsent),
+    installId: isInstallId(raw.installId) ? raw.installId : null,
+    usageQueue: sanitizeQueue(raw.usageQueue),
+    forgetIds: sanitizeIds(raw.forgetIds),
+    lastOpenDay: typeof raw.lastOpenDay === 'string' ? raw.lastOpenDay : null,
   };
 }
 

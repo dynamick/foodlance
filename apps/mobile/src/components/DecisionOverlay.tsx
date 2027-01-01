@@ -4,6 +4,7 @@ import { adjustRange, decidePlate, type KcalRange, type PlateDecision } from '@f
 import { portionHeadline, portionTip } from '../portionText';
 import { DishPicker } from './DishPicker';
 import { colors, radius } from '../theme';
+import type { DishSource } from '../usage';
 import type { DishOption, PlateEstimate } from '../vision/estimatePlate';
 
 interface Props {
@@ -14,7 +15,14 @@ interface Props {
    * `name`: the dish (possibly picked by the user); `kcal`: recommended portion;
    * `served`: whole plate after the quick-question answer.
    */
-  onConfirm: (result: { name: string; kcal: KcalRange; served: KcalRange; decision: PlateDecision }) => void;
+  onConfirm: (result: {
+    name: string;
+    kcal: KcalRange;
+    served: KcalRange;
+    decision: PlateDecision;
+    /** How the dish was identified, for the opt-in statistics. */
+    source: DishSource;
+  }) => void;
   onCancel: () => void;
   /** Hide the kcal range (settings): advice and traffic light stay. */
   noNumbers?: boolean;
@@ -38,6 +46,8 @@ export function DecisionOverlay({ estimate, budgetKcal, onConfirm, onCancel, noN
   // A dish the user picked among the candidates or in the list: it replaces the models' guess.
   const [picked, setPicked] = useState<DishOption | null>(null);
   const [listOpen, setListOpen] = useState(false);
+  const [pickedFromList, setPickedFromList] = useState(false);
+  const source: DishSource = picked ? (pickedFromList ? 'list' : 'candidate') : 'recognized';
 
   const dishName = picked ? picked.name : estimate.name;
   // The quick question refers to the models' dish, so it hides once the user picks another.
@@ -112,7 +122,10 @@ export function DecisionOverlay({ estimate, budgetKcal, onConfirm, onCancel, noN
                     accessibilityRole="button"
                     accessibilityState={{ selected }}
                     // Tapping the selected dish again goes back to the models' guess.
-                    onPress={() => setPicked(selected ? null : c)}
+                    onPress={() => {
+                      setPicked(selected ? null : c);
+                      setPickedFromList(false);
+                    }}
                     style={[styles.answer, selected && styles.answerSelected]}
                   >
                     <Text style={[styles.answerText, selected && styles.answerTextSelected]}>{c.name}</Text>
@@ -152,7 +165,7 @@ export function DecisionOverlay({ estimate, budgetKcal, onConfirm, onCancel, noN
               style={styles.primary}
               accessibilityRole="button"
               accessibilityHint="Registra la porzione consigliata nel pasto in corso"
-              onPress={() => onConfirm({ name: dishName, kcal: decision.portionKcal, served: plateKcal, decision })}
+              onPress={() => onConfirm({ name: dishName, kcal: decision.portionKcal, served: plateKcal, decision, source })}
             >
               <Text style={styles.primaryText}>Registra il piatto</Text>
             </Pressable>
@@ -188,6 +201,7 @@ export function DecisionOverlay({ estimate, budgetKcal, onConfirm, onCancel, noN
           onClose={() => setListOpen(false)}
           onPick={(dish) => {
             setPicked(dish);
+            setPickedFromList(true);
             setListOpen(false);
           }}
         />

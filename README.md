@@ -99,7 +99,8 @@ Fase 1 di [`docs/piano-pannello-admin.md`](docs/piano-pannello-admin.md), applic
 - `supabase/migrations/20261231120000_admin_panel.sql`: feature flag (lettura pubblica, modifica solo admin con verifica in due passaggi, audit), statistiche di utilizzo anonime e su consenso nello schema `private` (eventi 90 giorni, aggregati 13 mesi, valori sotto 5 nascosti), funzioni `ingest_usage`/`forget_install` solo per la chiave segreta, `admin_stats`/`admin_flag_history`/`am_i_admin` per l'app.
 - `supabase/migrations/20261231120100_usage_cron.sql`: aggregazione e pulizia ogni notte con pg_cron.
 - `supabase/functions/ingest`: riceve le statistiche dall'app; da pubblicare con `supabase functions deploy ingest --no-verify-jwt`. Nessun log di contenuti, IP o identificativi.
-- Test: `npm run test:functions` (validazione) e `npm run test:db` (migrazioni e regole d'accesso su un Postgres temporaneo in Docker, immagine `postgres:17-alpine`).
+- App: interruttore "Statistiche anonime" nelle Impostazioni, spento di default (`src/usage.ts`, `src/state/usageStore.tsx`). Invia solo conteggi di eventi con giorno, versione, sistema e lingua; mai piatti, kcal, peso o foto. Spegnerlo o cancellare i dati chiede al server di cancellare quell'ID.
+- Test: `npm run test:functions` (validazione e coda delle statistiche) e `npm run test:db` (migrazioni e regole d'accesso su un Postgres temporaneo in Docker, immagine `postgres:17-alpine`).
 
 ## Note
 

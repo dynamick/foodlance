@@ -82,11 +82,11 @@ invia eventi minimi     ───────►   Edge Function "ingest"
 - Valori di default nel codice, **spenti**: senza rete o con un errore l'app funziona come oggi.
 - Primo flag: `ads_banner`; poi i flag per le funzioni in prova.
 
-### Fase 3 · Statistiche con consenso (circa 2–3 giorni)
-- Schermata di consenso dopo l'onboarding e interruttore "Statistiche anonime" nelle Impostazioni, spento di default.
-- Coda locale degli eventi con invio a gruppi; nulla parte senza consenso.
-- Revoca: stop immediato dell'invio e richiesta di cancellazione dei dati di quell'ID; "Cancella i miei dati" fa lo stesso e genera un nuovo ID.
-- Test automatico: nessun valore di salute nel payload.
+### Fase 3 · Statistiche con consenso (circa 2–3 giorni) · **fatta**
+- Interruttore "Statistiche anonime" nelle Impostazioni, spento di default; compare solo se la build ha URL e chiave publishable di Supabase. La schermata di consenso dopo l'onboarding è rimandata: per ora nessuna richiesta attiva, solo l'interruttore.
+- Coda locale degli eventi (al massimo 200, nel database cifrato) con invio a gruppi di 50: all'avvio, quando l'app va in background e a 20 eventi in coda. Nulla parte senza consenso. Eventi: `app_open` (una volta al giorno), `dish_logged` (con come è stato identificato: riconosciuto, candidato, lista), `eaten_updated`, `goal_set`, `weigh_in`, `reminder_enabled`.
+- Revoca: stop immediato, coda svuotata e richiesta di cancellazione per quell'ID (ritentata finché non va a buon fine); alla riattivazione nasce un nuovo ID. "Cancella i miei dati" fa lo stesso.
+- Test automatici (`apps/mobile/src/usage.test.ts`): la coda accetta solo nomi evento e giorni, nessun altro campo; solo l'header `apikey`.
 
 ### Fase 4 · Accesso amministratore (circa 1–2 giorni)
 - In fondo alle Impostazioni una riga discreta "Amministrazione". Il pulsante è visibile a tutti: la protezione non dipende dal nasconderlo, ma dal login e dalle regole sul server.

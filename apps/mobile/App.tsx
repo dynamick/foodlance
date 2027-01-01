@@ -8,6 +8,7 @@ import { CameraPermissionScreen } from './src/screens/CameraPermissionScreen';
 import { MealStoreProvider } from './src/state/mealStore';
 import { WeightStoreProvider } from './src/state/weightStore';
 import { FlagsProvider } from './src/state/flagsStore';
+import { UsageProvider } from './src/state/usageStore';
 import { SettingsProvider, useSettings } from './src/state/settingsStore';
 import { colors } from './src/theme';
 
@@ -64,11 +65,13 @@ export default function App() {
   return (
     <SettingsProvider>
       <FlagsProvider>
-        <MealStoreProvider>
-          <WeightStoreProvider>
-            <Root />
-          </WeightStoreProvider>
-        </MealStoreProvider>
+        <UsageProvider>
+          <MealStoreProvider>
+            <WeightStoreProvider>
+              <Root />
+            </WeightStoreProvider>
+          </MealStoreProvider>
+        </UsageProvider>
       </FlagsProvider>
     </SettingsProvider>
   );

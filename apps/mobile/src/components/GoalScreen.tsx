@@ -26,6 +26,7 @@ import {
 import { formatKg, goalTargetKcal, localDay, parseNumber } from '../goal';
 import { useSettings } from '../state/settingsStore';
 import { useWeightStore } from '../state/weightStore';
+import { useUsage } from '../state/usageStore';
 import { colors, radius } from '../theme';
 
 interface Props {
@@ -132,6 +133,7 @@ function NumberField({
 export function GoalScreen({ onClose }: Props) {
   const { settings, setSetting } = useSettings();
   const { weighIns, addWeighIn, deleteWeighIns } = useWeightStore();
+  const usage = useUsage();
   const p = settings.profile;
   const g = settings.weightGoal;
   const latestKg = weighIns[0]?.kg ?? g?.startKg;
@@ -174,6 +176,7 @@ export function GoalScreen({ onClose }: Props) {
     setSetting('weightGoal', goal);
     setSetting('dailyTargetKcal', goalTargetKcal(profile, goal, currentKg));
     addWeighIn({ day: today, kg: currentKg });
+    usage.track('goal_set');
     onClose();
   };
 

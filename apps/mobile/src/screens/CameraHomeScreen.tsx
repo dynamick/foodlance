@@ -34,12 +34,14 @@ import { MEAL_LABELS, mealGuideText } from '../meals';
 import { portionShort } from '../portionText';
 import { useMealStore } from '../state/mealStore';
 import { useWeightStore } from '../state/weightStore';
+import { useUsage } from '../state/usageStore';
 import { usePastDayTotals } from '../hooks/usePastDayTotals';
 import { onReminderOpened, syncReminders } from '../notifications';
 import { DAILY_TARGET_MIN, useSettings } from '../state/settingsStore';
 import { eraseAllData } from '../db/database';
 import { colors, radius } from '../theme';
 import { estimatePlate, type PlateEstimate } from '../vision/estimatePlate';
+import type { DishSource } from '../usage';
 import { preloadFoodModel } from '../vision/foodClassifier';
 
 /** Short confirmation, with an undo action when one makes sense ("Eliminato", "Aggiornato"). */
@@ -76,6 +78,7 @@ const CAMERA_IDLE_TIMEOUT_MS = 30_000;
 export function CameraHomeScreen() {
   const { todayDishes, persistence, addDish, removeDish, restoreDish, updateDish, clearDishes } = useMealStore();
   const { settings, setSetting, resetSettings } = useSettings();
+  const usage = useUsage();
   const { dailyTargetKcal, noNumbers } = settings;
   // Recomputed on every render so the meal follows the clock (e.g. pranzo -> merenda).
   const now = new Date();
@@ -194,14 +197,17 @@ export function CameraHomeScreen() {
     kcal,
     served,
     decision,
+    source,
   }: {
     name: string;
     kcal: KcalRange;
     served: KcalRange;
     decision: PlateDecision;
+    source: DishSource;
   }) => {
     if (flow.step !== 'decision') return;
     const dish = addDish({ name, kcal, served, meal: currentMeal });
+    usage.track('dish_logged', source);
     backToCamera();
     // Back to step 1 at once: the next dish can be framed right away.
     const share = portionShort(decision);
@@ -222,6 +228,7 @@ export function CameraHomeScreen() {
     if (!eatenDish) return;
     const before = eatenDish;
     updateDish({ ...before, kcal: eaten, reconciledAt: new Date() });
+    usage.track('eaten_updated');
     setEatenFor(null);
     showToast(noNumbers ? 'Pasto aggiornato' : `Aggiornato: circa ${kcalMidpoint(eaten)} kcal`, () => updateDish(before));
   };
@@ -256,6 +263,7 @@ export function CameraHomeScreen() {
   // A new weight changes the estimated need: the daily target follows it.
   const saveWeighIn = (kg: number) => {
     addWeighIn({ day: today, kg });
+    usage.track('weigh_in');
     setWeighing(false);
     const { profile } = settings;
     if (profile && weightGoal) {
@@ -290,16 +298,19 @@ export function CameraHomeScreen() {
   };
 
   const eraseData = useCallback(async () => {
+    // The statistics id (if any) is kept aside so the server copy is deleted too.
+    const statsId = usage.beforeErase();
     await eraseAllData();
     clearDishes();
     clearWeighIns();
     setEraseCount((n) => n + 1);
     resetSettings();
+    usage.afterErase(statsId);
     setToast(null);
     setStill(null);
     setEatenFor(null);
     setFlow({ step: 'aim' });
-  }, [clearDishes, clearWeighIns, resetSettings]);
+  }, [clearDishes, clearWeighIns, resetSettings, usage]);
   const collapseSheet = useCallback(() => setSheet('open'), []);
 
   // With no budget left (day already over target) the pill shows only what was eaten, in amber.

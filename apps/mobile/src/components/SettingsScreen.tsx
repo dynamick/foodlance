@@ -8,6 +8,7 @@ import {
   useSettings,
 } from '../state/settingsStore';
 import { colors, radius } from '../theme';
+import { useUsage } from '../state/usageStore';
 
 interface Props {
   onClose: () => void;
@@ -56,6 +57,7 @@ function Row({
  */
 export function SettingsScreen({ onClose, onEraseData, onOpenGoal }: Props) {
   const { settings, setSetting } = useSettings();
+  const usage = useUsage();
   const [open, setOpen] = useState<Open>(null);
   const [erasing, setErasing] = useState(false);
 
@@ -80,6 +82,7 @@ export function SettingsScreen({ onClose, onEraseData, onOpenGoal }: Props) {
       .then((granted) => {
         if (granted) {
           setSetting(key, true);
+          usage.track('reminder_enabled');
           return;
         }
         Alert.alert('Notifiche disattivate', 'Puoi attivarle dalle Impostazioni del telefono.', [
@@ -90,10 +93,26 @@ export function SettingsScreen({ onClose, onEraseData, onOpenGoal }: Props) {
       .catch(() => Alert.alert('Promemoria non disponibili', 'Aggiorna l’app all’ultima versione per usarli.'));
   };
 
+  // Turning the statistics off also asks the server to delete what it received.
+  const setStats = (on: boolean) => {
+    if (on) {
+      usage.setConsent(true);
+      return;
+    }
+    Alert.alert(
+      'Disattivare le statistiche anonime?',
+      'Smettiamo di raccoglierle e chiediamo al server di cancellare quelle già ricevute da questo telefono.',
+      [
+        { text: 'Annulla', style: 'cancel' },
+        { text: 'Disattiva', onPress: () => usage.setConsent(false) },
+      ],
+    );
+  };
+
   const confirmErase = () => {
     Alert.alert(
       'Cancellare tutti i dati?',
-      'Verranno eliminati dal telefono tutti i pasti registrati e le impostazioni. L’operazione non si può annullare.',
+      'Verranno eliminati dal telefono tutti i pasti registrati e le impostazioni. Se hai attivato le statistiche anonime, chiediamo anche al server di cancellarle. L’operazione non si può annullare.',
       [
         { text: 'Annulla', style: 'cancel' },
         {
@@ -215,6 +234,26 @@ export function SettingsScreen({ onClose, onEraseData, onOpenGoal }: Props) {
             : 'Il promemoria della pesata si attiva con l’obiettivo di peso. Le notifiche non mostrano kcal né peso.'}
         </Text>
 
+        {usage.available ? (
+          <>
+            <Row
+              label="Statistiche anonime"
+              right={
+                <Switch
+                  value={settings.statsConsent}
+                  onValueChange={setStats}
+                  trackColor={{ true: colors.primary, false: colors.line }}
+                  accessibilityLabel="Statistiche anonime"
+                />
+              }
+            />
+            <Text style={styles.hint}>
+              Facoltative e spente finché non le attivi. Ci dicono solo quante persone usano l’app e quali funzioni: mai
+              piatti, kcal, peso o foto. Puoi spegnerle quando vuoi.
+            </Text>
+          </>
+        ) : null}
+
         <Row label="Foto e privacy" value="Gestisci" onPress={() => toggle('privacy')} expanded={open === 'privacy'}>
           <Text style={styles.panelText}>
             Le foto non vengono mai salvate: restano in memoria solo mentre decidi la porzione, poi
@@ -223,6 +262,11 @@ export function SettingsScreen({ onClose, onEraseData, onOpenGoal }: Props) {
           <Text style={styles.panelText}>
             I pasti registrati restano sul telefono, in un archivio cifrato con una chiave che non lascia il
             dispositivo. Non vengono inviati a nessun server.
+          </Text>
+          <Text style={styles.panelText}>
+            Solo se attivi le statistiche anonime, l’app invia un codice casuale (non legato a te) e conteggi come
+            “app aperta” o “piatto registrato” con il giorno, la versione dell’app e del sistema e la lingua. Niente
+            piatti, kcal, peso o foto. Spegnendole o cancellando i dati, chiediamo al server di cancellarle.
           </Text>
           <Text style={styles.panelText}>
             Peso, altezza ed età servono solo per l’obiettivo di peso, con il tuo consenso, e restano nello stesso

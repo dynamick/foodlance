@@ -96,11 +96,13 @@ invia eventi minimi     ───────►   Edge Function "ingest"
 - Se l'account non è admin: messaggio neutro, uscita e nessun dato. Errori di login con un solo messaggio, che non dice se l'account esiste.
 - Test (`apps/mobile/src/admin/adminFlow.test.ts`): passaggi del login, scadenza, formato del codice.
 
-### Fase 5 · Schermate del pannello (circa 3–4 giorni)
-- **Feature flag:** elenco con interruttori, conferma prima di ogni modifica, autore e data dell'ultima modifica.
-- **Utenti:** DAU/WAU/MAU, nuove installazioni, ritenzione, con grafici a barre semplici nello stile dell'app.
-- **Utilizzo:** funzioni usate, piatti registrati al giorno, tasso di riconoscimento, versioni in uso.
-- Stati vuoti, errori di rete, aggiornamento con trascinamento.
+### Fase 5 · Schermate del pannello (circa 3–4 giorni) · **fatta** (da provare sul telefono)
+- **Flag:** elenco con interruttori, conferma prima di ogni modifica (vale per tutte le installazioni), data e autore dell'ultima modifica ("tu", "un altro admin", mai l'id), ultime 20 modifiche. Dopo una modifica l'app dell'admin ricarica subito i propri flag; le altre entro 15 minuti.
+- **Utenti:** attivi oggi, 7 e 30 giorni, installazioni, attivi al giorno in barre semplici, nuove installazioni, ritorno dopo 1, 7 e 30 giorni, sistemi e versioni.
+- **Utilizzo:** piatti registrati al giorno, funzioni usate nel periodo, quota di piatti riconosciuti dai modelli e dettaglio (riconosciuti, proposte, lista).
+- Periodo 7, 30 o 90 giorni; aggiornamento trascinando in basso; stati vuoti ed errore di rete. I valori da 1 a 4 arrivano nascosti dal server e si leggono "meno di 5"; le somme con giorni nascosti diventano "almeno N" e la quota di riconoscimento non viene calcolata se manca una parte.
+- Dati letti da `admin_stats`, `admin_flag_history` e `feature_flags` (modifica solo di `enabled`, consentita dal server solo agli admin con `aal2`). I dati per giorno arrivano dall'aggregazione notturna: il giorno in corso compare il mattino dopo.
+- Test (`apps/mobile/src/admin/panelData.test.ts`): lettura difensiva dei dati, valori nascosti, somme, barre.
 
 ### Fase 6 · Banner AdMob (circa 3–5 giorni)
 - Account AdMob creato da te (dati fiscali e di pagamento solo tuoi); ID dell'app e delle unità pubblicitarie in `app.json` e variabili d'ambiente.

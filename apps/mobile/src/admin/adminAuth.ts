@@ -8,6 +8,14 @@ import { createClient, type SupabaseClient, type SupportedStorage } from '@supab
 import { getDatabase } from '../db/database';
 import { remoteFlagsConfig } from '../flags';
 import { isSessionTooOld, nextAdminStep, staleTotp, verifiedTotp, type AdminStep, type FactorInfo } from './adminFlow';
+import {
+  parseAdminStats,
+  parseFlagHistory,
+  parseFlags,
+  type AdminStats,
+  type FlagChange,
+  type FlagRow,
+} from './panelData';
 
 const SIGNED_IN_AT_KEY = 'foodlance-admin-signed-in-at';
 
@@ -146,4 +154,48 @@ export async function signOutAdmin(): Promise<void> {
 export function resetAdminClient(): void {
   if (client) void client.auth.stopAutoRefresh();
   client = null;
+}
+
+// ---------------------------------------------------------------------------
+// Panel data (phase 5). Every call is also checked by the server: without aal2
+// and a row in private.admins it fails, whatever this code does.
+// ---------------------------------------------------------------------------
+
+/** Id of the signed-in admin, only to tell "tu" from "un altro admin" in the history. */
+export async function currentUserId(): Promise<string | null> {
+  const { data } = await adminClient().auth.getSession();
+  return data.session?.user.id ?? null;
+}
+
+export async function fetchAdminStats(days: number): Promise<AdminStats> {
+  const { data, error } = await adminClient().rpc('admin_stats', { p_days: days });
+  if (error) throw error;
+  return parseAdminStats(data);
+}
+
+export async function fetchFlagRows(): Promise<FlagRow[]> {
+  const { data, error } = await adminClient()
+    .from('feature_flags')
+    .select('key, enabled, description, updated_at, updated_by')
+    .order('key');
+  if (error) throw error;
+  return parseFlags(data);
+}
+
+export async function fetchFlagHistory(limit = 20): Promise<FlagChange[]> {
+  const { data, error } = await adminClient().rpc('admin_flag_history', { p_limit: limit });
+  if (error) throw error;
+  return parseFlagHistory(data);
+}
+
+/** Switches a flag; true only when the server confirms the new value. */
+export async function setFlagEnabled(key: string, enabled: boolean): Promise<boolean> {
+  const { data, error } = await adminClient()
+    .from('feature_flags')
+    .update({ enabled })
+    .eq('key', key)
+    .select('key, enabled');
+  if (error) return false;
+  const rows = parseFlags(data);
+  return rows.length === 1 && rows[0]?.enabled === enabled;
 }

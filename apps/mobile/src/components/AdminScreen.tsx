@@ -24,6 +24,7 @@ import {
 } from '../admin/adminAuth';
 import { groupSecret, normalizeTotpCode } from '../admin/adminFlow';
 import { colors, radius } from '../theme';
+import { AdminPanel } from './AdminPanel';
 
 interface Props {
   onClose: () => void;
@@ -41,7 +42,7 @@ type AdminView =
 /**
  * Admin plan phase 4: sign-in with email, password and an authenticator code.
  * The button is visible to everyone; access is decided by the server only.
- * The panel content arrives in phase 5.
+ * The panel itself (phase 5) is AdminPanel.
  */
 export function AdminScreen({ onClose }: Props) {
   const [view, setView] = useState<AdminView>({ kind: 'loading' });
@@ -159,102 +160,94 @@ export function AdminScreen({ onClose }: Props) {
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">
-        {view.kind === 'loading' ? <ActivityIndicator color={colors.primary} style={styles.spinner} /> : null}
+      {view.kind === 'panel' ? <AdminPanel busy={busy} onSignOut={signOut} /> : null}
 
-        {view.kind === 'signedOut' ? (
-          <>
-            <Text style={styles.intro}>Area riservata a chi gestisce Foodlance. Serve anche il codice dell’app di autenticazione.</Text>
-            <TextInput
-              style={styles.input}
-              value={email}
-              onChangeText={setEmail}
-              placeholder="Email"
-              placeholderTextColor={colors.muted}
-              autoCapitalize="none"
-              autoCorrect={false}
-              keyboardType="email-address"
-              textContentType="username"
-              autoComplete="email"
-            />
-            <TextInput
-              style={styles.input}
-              value={password}
-              onChangeText={setPassword}
-              placeholder="Password"
-              placeholderTextColor={colors.muted}
-              secureTextEntry
-              textContentType="password"
-              autoComplete="current-password"
-              onSubmitEditing={submitPassword}
-            />
-            <Primary label="Accedi" busy={busy} disabled={!email.trim() || !password} onPress={submitPassword} />
-          </>
-        ) : null}
+      {view.kind === 'panel' ? null : (
+        <ScrollView contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">
+          {view.kind === 'loading' ? <ActivityIndicator color={colors.primary} style={styles.spinner} /> : null}
 
-        {view.kind === 'enroll' ? (
-          view.enrolment ? (
+          {view.kind === 'signedOut' ? (
             <>
-              <Text style={styles.cardTitle}>Attiva la verifica in due passaggi</Text>
-              <Text style={styles.intro}>
-                Aggiungi Foodlance alla tua app di autenticazione, poi scrivi qui il codice a 6 cifre che mostra.
-              </Text>
-              <Pressable
-                style={styles.secondary}
-                onPress={() => void Linking.openURL(view.enrolment!.uri).catch(() => setMessage('Nessuna app di autenticazione trovata: usa la chiave qui sotto.'))}
-                accessibilityRole="button"
-              >
-                <Text style={styles.secondaryText}>Apri l’app di autenticazione</Text>
-              </Pressable>
-              <Text style={styles.note}>Oppure inserisci a mano questa chiave (tipo: basata sul tempo):</Text>
-              <Text style={styles.secret} selectable>
-                {groupSecret(view.enrolment.secret)}
-              </Text>
-              {codeField}
-              <Primary label="Verifica e continua" busy={busy} onPress={() => submitCode(view.enrolment!.factorId)} />
+              <Text style={styles.intro}>Area riservata a chi gestisce Foodlance. Serve anche il codice dell’app di autenticazione.</Text>
+              <TextInput
+                style={styles.input}
+                value={email}
+                onChangeText={setEmail}
+                placeholder="Email"
+                placeholderTextColor={colors.muted}
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="email-address"
+                textContentType="username"
+                autoComplete="email"
+              />
+              <TextInput
+                style={styles.input}
+                value={password}
+                onChangeText={setPassword}
+                placeholder="Password"
+                placeholderTextColor={colors.muted}
+                secureTextEntry
+                textContentType="password"
+                autoComplete="current-password"
+                onSubmitEditing={submitPassword}
+              />
+              <Primary label="Accedi" busy={busy} disabled={!email.trim() || !password} onPress={submitPassword} />
             </>
-          ) : (
-            <ActivityIndicator color={colors.primary} style={styles.spinner} />
-          )
-        ) : null}
+          ) : null}
 
-        {view.kind === 'verify' ? (
-          <>
-            <Text style={styles.intro}>Scrivi il codice a 6 cifre della tua app di autenticazione.</Text>
-            {codeField}
-            <Primary label="Verifica" busy={busy} onPress={() => submitCode()} />
-            <SignOut busy={busy} onPress={signOut} />
-          </>
-        ) : null}
+          {view.kind === 'enroll' ? (
+            view.enrolment ? (
+              <>
+                <Text style={styles.cardTitle}>Attiva la verifica in due passaggi</Text>
+                <Text style={styles.intro}>
+                  Aggiungi Foodlance alla tua app di autenticazione, poi scrivi qui il codice a 6 cifre che mostra.
+                </Text>
+                <Pressable
+                  style={styles.secondary}
+                  onPress={() => void Linking.openURL(view.enrolment!.uri).catch(() => setMessage('Nessuna app di autenticazione trovata: usa la chiave qui sotto.'))}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.secondaryText}>Apri l’app di autenticazione</Text>
+                </Pressable>
+                <Text style={styles.note}>Oppure inserisci a mano questa chiave (tipo: basata sul tempo):</Text>
+                <Text style={styles.secret} selectable>
+                  {groupSecret(view.enrolment.secret)}
+                </Text>
+                {codeField}
+                <Primary label="Verifica e continua" busy={busy} onPress={() => submitCode(view.enrolment!.factorId)} />
+              </>
+            ) : (
+              <ActivityIndicator color={colors.primary} style={styles.spinner} />
+            )
+          ) : null}
 
-        {view.kind === 'panel' ? (
-          <>
-            <View style={styles.card}>
-              <Text style={styles.cardTitle}>Accesso verificato</Text>
-              <Text style={styles.cardBody}>
-                Feature flag e statistiche arriveranno qui. La sessione resta attiva su questo telefono al massimo 12 ore.
-              </Text>
-            </View>
-            <SignOut busy={busy} onPress={signOut} />
-          </>
-        ) : null}
+          {view.kind === 'verify' ? (
+            <>
+              <Text style={styles.intro}>Scrivi il codice a 6 cifre della tua app di autenticazione.</Text>
+              {codeField}
+              <Primary label="Verifica" busy={busy} onPress={() => submitCode()} />
+              <SignOut busy={busy} onPress={signOut} />
+            </>
+          ) : null}
 
-        {view.kind === 'denied' ? (
-          <>
-            <Text style={styles.intro}>Questo account non ha accesso all’area riservata.</Text>
-            <Primary label="Torna indietro" onPress={onClose} />
-          </>
-        ) : null}
+          {view.kind === 'denied' ? (
+            <>
+              <Text style={styles.intro}>Questo account non ha accesso all’area riservata.</Text>
+              <Primary label="Torna indietro" onPress={onClose} />
+            </>
+          ) : null}
 
-        {view.kind === 'offline' ? (
-          <>
-            <Text style={styles.intro}>Non riesco a contattare il server. Controlla la connessione.</Text>
-            <Primary label="Riprova" onPress={load} />
-          </>
-        ) : null}
+          {view.kind === 'offline' ? (
+            <>
+              <Text style={styles.intro}>Non riesco a contattare il server. Controlla la connessione.</Text>
+              <Primary label="Riprova" onPress={load} />
+            </>
+          ) : null}
 
-        {message ? <Text style={styles.warn}>{message}</Text> : null}
-      </ScrollView>
+          {message ? <Text style={styles.warn}>{message}</Text> : null}
+        </ScrollView>
+      )}
     </KeyboardAvoidingView>
   );
 }
@@ -311,9 +304,7 @@ const styles = StyleSheet.create({
   secret: { color: colors.ink, fontSize: 17, fontWeight: '600', letterSpacing: 1, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace' },
   warn: { color: colors.amberInk, fontSize: 15, lineHeight: 21 },
   note: { color: colors.muted, fontSize: 13, lineHeight: 18 },
-  card: { borderRadius: radius.card, padding: 16, gap: 6, backgroundColor: '#E4F0EA' },
   cardTitle: { color: colors.ink, fontSize: 18, fontWeight: '700' },
-  cardBody: { color: colors.ink, fontSize: 15, lineHeight: 21 },
   primary: {
     height: 56,
     borderRadius: radius.button,

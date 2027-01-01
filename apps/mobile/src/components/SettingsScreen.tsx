@@ -10,6 +10,8 @@ import {
 import { colors, radius } from '../theme';
 import { useUsage } from '../state/usageStore';
 import { adminAvailable, hasStoredAdminSession } from '../admin/adminAuth';
+import { prepareAds, showAdPrivacyOptions } from '../ads/ads';
+import { useFlag } from '../state/flagsStore';
 
 interface Props {
   onClose: () => void;
@@ -63,6 +65,18 @@ export function SettingsScreen({ onClose, onEraseData, onOpenGoal, onOpenAdmin }
   const usage = useUsage();
   const [open, setOpen] = useState<Open>(null);
   const [erasing, setErasing] = useState(false);
+  // Google requires a way back to the ad consent form; only when banners are on.
+  const adsOn = useFlag('ads_banner');
+  const [adChoices, setAdChoices] = useState(false);
+  useEffect(() => {
+    if (!adsOn) return;
+    let cancelled = false;
+    void prepareAds().then((s) => !cancelled && setAdChoices(s.privacyOptionsRequired));
+    return () => {
+      cancelled = true;
+    };
+  }, [adsOn]);
+
   // Local check only (no network): a valid admin session turns the row into a shortcut.
   const [adminSession, setAdminSession] = useState(false);
   useEffect(() => {
@@ -285,6 +299,18 @@ export function SettingsScreen({ onClose, onEraseData, onOpenGoal, onOpenAdmin }
             archivio cifrato. Togliendo l’obiettivo vengono cancellati.
           </Text>
         </Row>
+
+        {adsOn && adChoices ? (
+          <Row
+            label="Preferenze annunci"
+            value="Apri"
+            onPress={() =>
+              void showAdPrivacyOptions().then((ok) => {
+                if (!ok) Alert.alert('Non disponibile', 'Riprova tra poco.');
+              })
+            }
+          />
+        ) : null}
 
         <Row label="Cancella i miei dati" value={erasing ? 'In corso…' : 'Apri'} onPress={erasing ? undefined : confirmErase} />
 

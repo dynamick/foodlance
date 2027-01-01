@@ -6,6 +6,7 @@ import { usePastDayTotals } from '../hooks/usePastDayTotals';
 import { useSettings } from '../state/settingsStore';
 import { useWeightStore } from '../state/weightStore';
 import { colors, radius } from '../theme';
+import { AdBanner } from './AdBanner';
 
 interface Props {
   onClose: () => void;
@@ -198,6 +199,7 @@ export function ProgressScreen({ onClose, onOpenGoal, todayEatenKcal }: Props) {
         <Text style={styles.note}>
           I giorni passati sono confrontati con l’obiettivo di oggi: se l’hai cambiato, il giudizio è indicativo.
         </Text>
+        <AdBanner />
       </ScrollView>
     </View>
   );

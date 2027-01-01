@@ -104,13 +104,15 @@ invia eventi minimi     ───────►   Edge Function "ingest"
 - Dati letti da `admin_stats`, `admin_flag_history` e `feature_flags` (modifica solo di `enabled`, consentita dal server solo agli admin con `aal2`). I dati per giorno arrivano dall'aggregazione notturna: il giorno in corso compare il mattino dopo.
 - Test (`apps/mobile/src/admin/panelData.test.ts`): lettura difensiva dei dati, valori nascosti, somme, barre.
 
-### Fase 6 · Banner AdMob (circa 3–5 giorni)
-- Account AdMob creato da te (dati fiscali e di pagamento solo tuoi); ID dell'app e delle unità pubblicitarie in `app.json` e variabili d'ambiente.
-- Libreria `react-native-google-mobile-ads` con il suo config plugin: download da autorizzare e licenza da verificare. Modulo nativo, quindi nuova build EAS.
-- Consenso con la piattaforma di Google (UMP, obbligatoria nello Spazio economico europeo) e richiesta ATT su iOS; senza consenso solo annunci non personalizzati.
-- Durante lo sviluppo solo le unità di test di Google, mai annunci reali sul proprio telefono.
-- Posizione: un banner in fondo a "Oggi" e ad "Andamento". Mai su fotocamera, decisione, pannello del pasto, obiettivo di peso o pesata.
-- Spento di default tramite `ads_banner`, acceso dal pannello.
+### Fase 6 · Banner AdMob (circa 3–5 giorni) · **codice fatto** (serve una nuova build EAS, poi prova sul telefono)
+- Libreria `react-native-google-mobile-ads` 17.6.1 (Apache-2.0; dipendenze Apache-2.0 e MIT) con il suo config plugin. Nella build scarica il Google Mobile Ads SDK nativo, con licenza e termini di Google.
+- ID dell'app in `app.json` (plugin `react-native-google-mobile-ads`): per ora quelli di test di Google, **da sostituire con quelli del tuo account AdMob** prima della build di rilascio. Unità banner reali in `EXPO_PUBLIC_ADMOB_BANNER_ANDROID` / `EXPO_PUBLIC_ADMOB_BANNER_IOS` (anche come variabili d'ambiente EAS: `.env` non viene caricato). Le build di sviluppo usano sempre l'unità di test di Google.
+- Tutto spento finché `ads_banner` è spento: la libreria non viene nemmeno caricata. Con il flag acceso: prima il consenso di Google (UMP, modulo mostrato solo dove la legge lo richiede), poi l'avvio dell'SDK. Voce "Preferenze annunci" nelle Impostazioni quando Google la richiede.
+- Solo annunci non personalizzati (scelta di prodotto per un'app sul peso) e classificazione massima PG. Niente richiesta ATT su iOS: senza personalizzazione l'IDFA non serve.
+- Posizione: un banner 320×50 con la scritta "Pubblicità" in fondo a "Oggi" e ad "Andamento", dentro la pagina. Mai su fotocamera, decisione, pannello del pasto, obiettivo, pesata o pannello admin. Se non arriva un annuncio lo spazio sparisce.
+- Una build senza il modulo nativo (quella di sviluppo attuale) non mostra banner e non si blocca.
+- Da fare nella console AdMob (tu): bloccare le categorie sensibili (perdita di peso, diete, integratori; valutare cibo e bevande), configurare il messaggio GDPR per l'UMP, pubblicare `app-ads.txt` sul sito.
+- Prima di accendere il flag per tutti: aggiungere gli annunci e i dati raccolti da Google al sito, al pannello "Foto e privacy" e all'informativa (oggi non ne parlano) e le dichiarazioni sui dati per gli store.
 
 ### Fase 7 · Rilascio
 - Aggiornamento di README, documento di architettura, sito (sezione privacy) e informativa.

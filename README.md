@@ -101,6 +101,7 @@ Fase 1 di [`docs/piano-pannello-admin.md`](docs/piano-pannello-admin.md), applic
 - `supabase/functions/ingest`: riceve le statistiche dall'app; da pubblicare con `supabase functions deploy ingest --no-verify-jwt`. Nessun log di contenuti, IP o identificativi.
 - App: interruttore "Statistiche anonime" nelle Impostazioni, spento di default (`src/usage.ts`, `src/state/usageStore.tsx`). Invia solo conteggi di eventi con giorno, versione, sistema e lingua; mai piatti, kcal, peso o foto. Spegnerlo o cancellare i dati chiede al server di cancellare quell'ID.
 - App, accesso amministratore: riga "Amministrazione" nelle Impostazioni, email e password più codice TOTP (`src/admin/`, `src/components/AdminScreen.tsx`, libreria `@supabase/supabase-js`). Dopo l'accesso, il pannello (`src/components/AdminPanel.tsx`) mostra e modifica i feature flag, con conferma e storico, e le statistiche di utenti e utilizzo. L'accesso lo decide il server; la sessione sta nel database cifrato per al massimo 12 ore.
+- App, banner AdMob: `src/ads/ads.ts` e `src/components/AdBanner.tsx`, solo con il flag `ads_banner` acceso, dopo il consenso di Google, annunci non personalizzati; unità di test in sviluppo. ID dell'app AdMob in `app.json`, unità banner in `EXPO_PUBLIC_ADMOB_BANNER_*`. Richiede una build nativa.
 - Test: `npm run test:functions` (validazione, coda delle statistiche, passaggi del login admin, dati del pannello) e `npm run test:db` (migrazioni e regole d'accesso su un Postgres temporaneo in Docker, immagine `postgres:17-alpine`).
 
 ## Note

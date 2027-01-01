@@ -14,6 +14,7 @@ import {
 import { checkInText, weekCardText, weightCardText } from '../goal';
 import { dayGuideText, dayMealStatusText, formatTime, MEAL_LABELS, mealSlotLabel } from '../meals';
 import { colors, radius } from '../theme';
+import { AdBanner } from './AdBanner';
 
 interface Props {
   day: DaySummary;
@@ -239,6 +240,7 @@ export function TodayScreen({
           <MealRow key={m.meal} m={m} noNumbers={noNumbers} />
         ))}
         <Text style={styles.note}>Le stime sono indicative e non sostituiscono il parere di un professionista.</Text>
+        <AdBanner />
       </ScrollView>
 
       <Pressable style={styles.primary} accessibilityRole="button" accessibilityHint="Apre la fotocamera" onPress={ownTap(onClose)}>

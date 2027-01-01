@@ -61,10 +61,11 @@ invia eventi minimi     ───────►   Edge Function "ingest"
 - ~~Banner pubblicitari~~ **Deciso: Google AdMob**, con i vincoli di §6.
 - Parere di Legal/Compliance e DPIA; aggiornamento dell'informativa.
 
-### Fase 1 · Backend (circa 2–3 giorni) · **scritta e provata in locale, non ancora su Supabase**
+### Fase 1 · Backend (circa 2–3 giorni) · **applicata il 01/01/2027** al progetto `foodlance` (eu-west-1)
 - Fatto: migrazione `supabase/migrations/20261231120000_admin_panel.sql`, job notturno `20261231120100_usage_cron.sql`, Edge Function `supabase/functions/ingest`, test della validazione (`npm run test:functions`) e delle regole d'accesso su Postgres in Docker (`npm run test:db`).
 - Scelte rispetto alla bozza: gli admin sono in una tabella `private.admins` letta a ogni richiesta (togliere una riga vale subito) e l'accesso richiede la verifica in due passaggi (`aal2` nel token); le statistiche escono solo da funzioni che controllano l'admin; la chiave pubblicabile va solo nell'header `apikey`; per le tabelle nuove i permessi sono dati in modo esplicito (dal 2026 Supabase non le espone più in automatico).
-- Da fare sul progetto vero: creare il progetto UE, applicare le migrazioni, pubblicare la funzione con `--no-verify-jwt`, attivare MFA, chiudere le iscrizioni, creare l'utente admin e inserirlo in `private.admins`, verificare il job pg_cron.
+- Sul progetto: migrazioni applicate, funzione `ingest` pubblicata senza verifica JWT, job `foodlance-usage-nightly` attivo (02:15 UTC). Verificato con la chiave pubblicabile: `ads_banner` leggibile e spento, statistiche e funzioni di raccolta negate (42501), modifica dei flag negata (401), la funzione rifiuta chiavi e corpi non validi e cancella un'installazione (204). Gli advisor di Supabase segnalano solo 7 avvisi di prestazioni sulle tabelle della migrazione iniziale, oggi inutilizzate.
+- Restano da fare a mano: chiudere le iscrizioni dalla dashboard, creare l'utente admin e inserirlo in `private.admins`. `supabase config push` non va usato: porterebbe sul progetto i valori di sviluppo locale di `config.jsonc`.
 - Bozza originale:
 - Progetto Supabase UE (operazione remota, da confermare) e chiavi solo in variabili d'ambiente.
 - Migrazione: `feature_flags` (key, enabled, payload JSON, aggiornato da, quando), `usage_events`, `usage_daily`, `admin_audit` (chi ha cambiato quale flag).

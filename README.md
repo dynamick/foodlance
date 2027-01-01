@@ -94,7 +94,7 @@ Dopo la build, installa l'app dal link o dal QR code che EAS mostra, poi avvia M
 
 ## Backend Supabase (pannello di amministrazione)
 
-Fase 1 di [`docs/piano-pannello-admin.md`](docs/piano-pannello-admin.md), non ancora applicata a nessun progetto.
+Fase 1 di [`docs/piano-pannello-admin.md`](docs/piano-pannello-admin.md), applicata al progetto Supabase `foodlance` (regione eu-west-1). Comandi: `supabase db push --remote` e `supabase functions deploy ingest --no-verify-jwt --use-api`. Non usare `supabase config push`: `config.jsonc` contiene valori per lo sviluppo locale.
 
 - `supabase/migrations/20261231120000_admin_panel.sql`: feature flag (lettura pubblica, modifica solo admin con verifica in due passaggi, audit), statistiche di utilizzo anonime e su consenso nello schema `private` (eventi 90 giorni, aggregati 13 mesi, valori sotto 5 nascosti), funzioni `ingest_usage`/`forget_install` solo per la chiave segreta, `admin_stats`/`admin_flag_history`/`am_i_admin` per l'app.
 - `supabase/migrations/20261231120100_usage_cron.sql`: aggregazione e pulizia ogni notte con pg_cron.

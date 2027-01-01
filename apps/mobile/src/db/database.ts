@@ -4,7 +4,7 @@ import { deleteDatabaseAsync, openDatabaseAsync, type SQLiteDatabase } from 'exp
 
 const DATABASE_NAME = 'foodlance.db';
 const KEY_ALIAS = 'foodlance.db.key.v1';
-const SCHEMA_VERSION = 4;
+const SCHEMA_VERSION = 5;
 
 /** Thrown when the app binary was built without SQLCipher: we refuse to store data in clear. */
 export class EncryptionUnavailableError extends Error {
@@ -100,6 +100,16 @@ async function migrate(db: SQLiteDatabase): Promise<void> {
         CREATE TABLE weigh_ins (
           day TEXT PRIMARY KEY NOT NULL,
           kg  REAL NOT NULL CHECK (kg > 0)
+        );
+      `);
+    }
+    if (version < 5) {
+      // Admin sign-in session (admin plan phase 4), only for the admin's own phone.
+      // Kept apart from settings so it never ends up in the settings object.
+      await db.execAsync(`
+        CREATE TABLE auth_storage (
+          key   TEXT PRIMARY KEY NOT NULL,
+          value TEXT NOT NULL
         );
       `);
     }

@@ -22,6 +22,7 @@ import { EatenOverlay } from '../components/EatenOverlay';
 import { MealSheet } from '../components/MealSheet';
 import { SettingsScreen } from '../components/SettingsScreen';
 import { GoalScreen } from '../components/GoalScreen';
+import { AdminScreen } from '../components/AdminScreen';
 import { ProgressScreen } from '../components/ProgressScreen';
 import { TodayScreen } from '../components/TodayScreen';
 import { WeighInOverlay } from '../components/WeighInOverlay';
@@ -39,6 +40,7 @@ import { usePastDayTotals } from '../hooks/usePastDayTotals';
 import { onReminderOpened, syncReminders } from '../notifications';
 import { DAILY_TARGET_MIN, useSettings } from '../state/settingsStore';
 import { eraseAllData } from '../db/database';
+import { resetAdminClient } from '../admin/adminAuth';
 import { colors, radius } from '../theme';
 import { estimatePlate, type PlateEstimate } from '../vision/estimatePlate';
 import type { DishSource } from '../usage';
@@ -112,7 +114,7 @@ export function CameraHomeScreen() {
 
   const [sheet, setSheet] = useState<SheetState>('closed');
   // Full-screen pages over the camera: Figma 07 · Oggi and 08 · Impostazioni.
-  const [page, setPage] = useState<'none' | 'day' | 'settings' | 'goal' | 'progress'>('none');
+  const [page, setPage] = useState<'none' | 'day' | 'settings' | 'goal' | 'progress' | 'admin'>('none');
   // Where "Chiudi" on the goal screen goes back to.
   const [goalFrom, setGoalFrom] = useState<'day' | 'settings' | 'progress'>('day');
   const [weighing, setWeighing] = useState(false);
@@ -301,6 +303,8 @@ export function CameraHomeScreen() {
     // The statistics id (if any) is kept aside so the server copy is deleted too.
     const statsId = usage.beforeErase();
     await eraseAllData();
+    // The admin session lived in the erased database: drop the client that held it.
+    resetAdminClient();
     clearDishes();
     clearWeighIns();
     setEraseCount((n) => n + 1);
@@ -448,10 +452,17 @@ export function CameraHomeScreen() {
       ) : null}
 
       {page === 'settings' ? (
-        <SettingsScreen onClose={backToDay} onEraseData={eraseData} onOpenGoal={() => openGoal('settings')} />
+        <SettingsScreen
+          onClose={backToDay}
+          onEraseData={eraseData}
+          onOpenGoal={() => openGoal('settings')}
+          onOpenAdmin={() => setPage('admin')}
+        />
       ) : null}
 
       {page === 'goal' ? <GoalScreen onClose={() => setPage(goalFrom)} /> : null}
+
+      {page === 'admin' ? <AdminScreen onClose={() => setPage('settings')} /> : null}
 
       {page === 'progress' ? (
         <ProgressScreen onClose={backToDay} onOpenGoal={() => openGoal('progress')} todayEatenKcal={todayEaten} />

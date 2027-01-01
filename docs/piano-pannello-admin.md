@@ -88,11 +88,13 @@ invia eventi minimi     ───────►   Edge Function "ingest"
 - Revoca: stop immediato, coda svuotata e richiesta di cancellazione per quell'ID (ritentata finché non va a buon fine); alla riattivazione nasce un nuovo ID. "Cancella i miei dati" fa lo stesso.
 - Test automatici (`apps/mobile/src/usage.test.ts`): la coda accetta solo nomi evento e giorni, nessun altro campo; solo l'header `apikey`.
 
-### Fase 4 · Accesso amministratore (circa 1–2 giorni)
-- In fondo alle Impostazioni una riga discreta "Amministrazione". Il pulsante è visibile a tutti: la protezione non dipende dal nasconderlo, ma dal login e dalle regole sul server.
-- Il pulsante apre il login Supabase (magic link o passkey) con MFA. Dopo il primo accesso riuscito diventa "Pannello amministratore" e apre direttamente la scheda finché la sessione è valida.
-- Sessione in SecureStore, scadenza breve, "Esci" esplicito.
-- Se l'utente non è admin: messaggio neutro e nessun dato.
+### Fase 4 · Accesso amministratore (circa 1–2 giorni) · **fatta** (da provare sul telefono)
+- In fondo alle Impostazioni una riga discreta "Amministrazione", visibile a tutti quando la build ha URL e chiave publishable: la protezione non dipende dal nasconderla, ma dal login e dalle regole sul server (`private.is_admin`: utente in `private.admins` e sessione `aal2`).
+- Accesso con email e password (scelta del 01/01/2027, al posto di magic link o passkey: nessuna modifica remota e nessun deep link) e poi codice TOTP di un'app di autenticazione. Al primo accesso l'app attiva il TOTP: pulsante che apre l'app di autenticazione (link `otpauth://`) o chiave da inserire a mano. Con una sessione valida la riga diventa "Pannello amministratore".
+- Libreria `@supabase/supabase-js` 2.121.0 (MIT), caricata solo quando si apre la schermata: per gli altri utenti nessun client, timer o richiesta. Rinnovo del token solo a schermata aperta.
+- Sessione nel database cifrato (tabella `auth_storage`, schema v5; chiave nel portachiavi sicuro) invece che direttamente in SecureStore, che ha un limite di dimensione. Durata massima sul telefono 12 ore dall'accesso (scelta di prodotto), poi si rientra. "Esci" chiude la sessione sul server se raggiungibile e sempre sul telefono; "Cancella i miei dati" la elimina con il database.
+- Se l'account non è admin: messaggio neutro, uscita e nessun dato. Errori di login con un solo messaggio, che non dice se l'account esiste.
+- Test (`apps/mobile/src/admin/adminFlow.test.ts`): passaggi del login, scadenza, formato del codice.
 
 ### Fase 5 · Schermate del pannello (circa 3–4 giorni)
 - **Feature flag:** elenco con interruttori, conferma prima di ogni modifica, autore e data dell'ultima modifica.

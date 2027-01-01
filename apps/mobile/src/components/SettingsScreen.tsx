@@ -9,6 +9,7 @@ import {
 } from '../state/settingsStore';
 import { colors, radius } from '../theme';
 import { useUsage } from '../state/usageStore';
+import { adminAvailable, hasStoredAdminSession } from '../admin/adminAuth';
 
 interface Props {
   onClose: () => void;
@@ -16,6 +17,8 @@ interface Props {
   onEraseData: () => Promise<void>;
   /** Opens Figma 09 · Obiettivo di peso. */
   onOpenGoal: () => void;
+  /** Opens the admin sign-in (admin plan phase 4). */
+  onOpenAdmin: () => void;
 }
 
 type Open = 'goal' | 'privacy' | null;
@@ -55,11 +58,20 @@ function Row({
 /**
  * Figma 08 · Impostazioni: few, idiot-proof settings. Opened from "Oggi".
  */
-export function SettingsScreen({ onClose, onEraseData, onOpenGoal }: Props) {
+export function SettingsScreen({ onClose, onEraseData, onOpenGoal, onOpenAdmin }: Props) {
   const { settings, setSetting } = useSettings();
   const usage = useUsage();
   const [open, setOpen] = useState<Open>(null);
   const [erasing, setErasing] = useState(false);
+  // Local check only (no network): a valid admin session turns the row into a shortcut.
+  const [adminSession, setAdminSession] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    if (adminAvailable()) void hasStoredAdminSession().then((v) => !cancelled && setAdminSession(v));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -275,6 +287,10 @@ export function SettingsScreen({ onClose, onEraseData, onOpenGoal }: Props) {
         </Row>
 
         <Row label="Cancella i miei dati" value={erasing ? 'In corso…' : 'Apri'} onPress={erasing ? undefined : confirmErase} />
+
+        {adminAvailable() ? (
+          <Row label={adminSession ? 'Pannello amministratore' : 'Amministrazione'} value="Apri" onPress={onOpenAdmin} />
+        ) : null}
       </ScrollView>
 
       <Text style={styles.note}>Le stime sono indicative e non sostituiscono il parere di un professionista.</Text>

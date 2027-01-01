@@ -100,7 +100,8 @@ Fase 1 di [`docs/piano-pannello-admin.md`](docs/piano-pannello-admin.md), applic
 - `supabase/migrations/20261231120100_usage_cron.sql`: aggregazione e pulizia ogni notte con pg_cron.
 - `supabase/functions/ingest`: riceve le statistiche dall'app; da pubblicare con `supabase functions deploy ingest --no-verify-jwt`. Nessun log di contenuti, IP o identificativi.
 - App: interruttore "Statistiche anonime" nelle Impostazioni, spento di default (`src/usage.ts`, `src/state/usageStore.tsx`). Invia solo conteggi di eventi con giorno, versione, sistema e lingua; mai piatti, kcal, peso o foto. Spegnerlo o cancellare i dati chiede al server di cancellare quell'ID.
-- Test: `npm run test:functions` (validazione e coda delle statistiche) e `npm run test:db` (migrazioni e regole d'accesso su un Postgres temporaneo in Docker, immagine `postgres:17-alpine`).
+- App, accesso amministratore: riga "Amministrazione" nelle Impostazioni, email e password più codice TOTP (`src/admin/`, `src/components/AdminScreen.tsx`, libreria `@supabase/supabase-js`). L'accesso lo decide il server; la sessione sta nel database cifrato per al massimo 12 ore.
+- Test: `npm run test:functions` (validazione, coda delle statistiche, passaggi del login admin) e `npm run test:db` (migrazioni e regole d'accesso su un Postgres temporaneo in Docker, immagine `postgres:17-alpine`).
 
 ## Note
 

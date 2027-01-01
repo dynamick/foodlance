@@ -52,6 +52,13 @@ export interface AdsState {
 
 let starting: Promise<AdsState> | null = null;
 
+/** Development builds only: the SDK's error code and message (no user data in them). */
+function debugError(step: string, error: unknown): void {
+  if (!__DEV__) return;
+  const e = error as { code?: unknown; message?: unknown } | null;
+  console.warn(`[ads] ${step}: ${String(e?.code ?? '')} ${String(e?.message ?? error)}`);
+}
+
 /**
  * Consent, then SDK start, once per app run. Called only when a banner is about
  * to show with the flag on. Never throws: any failure means "no ads".
@@ -63,10 +70,21 @@ export function prepareAds(): Promise<AdsState> {
     if (!mod) return { canRequestAds: false, privacyOptionsRequired: false };
     try {
       // Updates the consent status and shows Google's form when the law requires it.
-      const info = await mod.AdsConsent.gatherConsent();
+      // A form error is not final: Google's guidance is to check canRequestAds anyway,
+      // since consent given in an earlier run still counts.
+      let info;
+      try {
+        info = await mod.AdsConsent.gatherConsent();
+      } catch (error) {
+        debugError('consent form', error);
+        info = await mod.AdsConsent.getConsentInfo();
+      }
       const privacyOptionsRequired =
         info.privacyOptionsRequirementStatus === mod.AdsConsentPrivacyOptionsRequirementStatus.REQUIRED;
-      if (!info.canRequestAds) return { canRequestAds: false, privacyOptionsRequired };
+      if (!info.canRequestAds) {
+        if (__DEV__) console.warn(`[ads] cannot request ads yet (consent status ${String(info.status)})`);
+        return { canRequestAds: false, privacyOptionsRequired };
+      }
       await mod.default().setRequestConfiguration({
         maxAdContentRating: mod.MaxAdContentRating.PG,
         tagForChildDirectedTreatment: false,
@@ -74,9 +92,10 @@ export function prepareAds(): Promise<AdsState> {
       });
       await mod.default().initialize();
       return { canRequestAds: true, privacyOptionsRequired };
-    } catch {
+    } catch (error) {
       // Only the kind of failure; consent may be asked again on the next run.
       console.warn('[ads] consent or start failed');
+      debugError('start', error);
       starting = null;
       return { canRequestAds: false, privacyOptionsRequired: false };
     }

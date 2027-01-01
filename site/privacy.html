@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Informativa privacy · Foodlance</title>
+  <meta name="description" content="Come l'app Foodlance tratta i dati: cosa resta sul telefono, cosa viene inviato e solo con il tuo consenso, per quanto tempo e come cancellarlo.">
+  <meta name="theme-color" content="#faf9f5">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Vai al contenuto</a>
+
+  <header class="nav" id="top">
+    <div class="container nav__inner">
+      <a class="brand" href="./" aria-label="Foodlance, torna alla pagina principale">
+        <img src="assets/icon.png" alt="" width="32" height="32">
+        Foodlance
+      </a>
+      <nav aria-label="Sezioni">
+        <ul class="nav__links">
+          <li class="nav__section"><a class="pill" href="./">Home</a></li>
+          <li><a class="pill pill--dark" href="https://github.com/dynamick/foodlance">GitHub</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="section">
+    <article class="container prose">
+      <p class="label">Privacy</p>
+      <h1 class="heading">Informativa sulla privacy dell'app Foodlance</h1>
+      <p class="prose__meta">Ultimo aggiornamento: 1 gennaio 2027</p>
+
+      <p class="lead">In breve: foto, pasti, peso e obiettivi restano sul tuo telefono. Al server arrivano solo statistiche anonime, e solo se le attivi tu. Se gli annunci sono attivi, Google li gestisce dopo averti chiesto il consenso.</p>
+
+      <h2>1. Titolare del trattamento</h2>
+      <p>Michele Gobbi, che sviluppa Foodlance come progetto personale. Contatto: <a href="mailto:michele.gobbi@gmail.com">michele.gobbi@gmail.com</a>.</p>
+      <p>Foodlance non richiede di creare un account.</p>
+
+      <h2>2. Dati che restano sul telefono</h2>
+      <ul>
+        <li><strong>Foto.</strong> L'immagine serve solo a riconoscere il piatto, con modelli che funzionano sul telefono. Resta in memoria per il tempo della decisione, poi viene scartata: non viene salvata nella galleria né inviata.</li>
+        <li><strong>Pasti e impostazioni.</strong> Piatti registrati, calorie stimate, obiettivo giornaliero e preferenze sono salvati in un database cifrato sul telefono. La chiave è conservata nel portachiavi sicuro del dispositivo e non lo lascia.</li>
+        <li><strong>Peso, altezza ed età.</strong> Servono solo per l'obiettivo di peso e li inserisci solo se vuoi, con un consenso esplicito, perché sono dati relativi alla salute. Restano nello stesso database cifrato e vengono cancellati quando togli l'obiettivo.</li>
+        <li><strong>Promemoria.</strong> Le notifiche sono programmate sul telefono e non mostrano calorie né peso.</li>
+      </ul>
+      <p>Nessuno di questi dati viene inviato al titolare o a terzi.</p>
+
+      <h2>3. Statistiche anonime (solo con il tuo consenso)</h2>
+      <p>Nelle Impostazioni trovi l'interruttore "Statistiche anonime", spento finché non lo attivi. Se lo attivi, l'app invia:</p>
+      <ul>
+        <li>un codice casuale generato sul telefono, che non è collegato a te, al tuo nome o al tuo numero;</li>
+        <li>conteggi di eventi con il giorno in cui sono avvenuti: apertura dell'app, piatto registrato (indicando solo se il piatto è stato riconosciuto, scelto tra le proposte o scelto dalla lista), pasto corretto, obiettivo impostato, pesata registrata, promemoria attivato;</li>
+        <li>sistema operativo e relativa versione, versione dell'app e lingua del telefono.</li>
+      </ul>
+      <p>Non vengono mai inviati piatti, calorie, peso, obiettivi, foto, orari o testi scritti da te.</p>
+      <p><strong>Perché:</strong> capire quante persone usano l'app e quali funzioni, per migliorarla. <strong>Base giuridica:</strong> il tuo consenso, che puoi revocare in qualsiasi momento.</p>
+      <p><strong>Dove:</strong> i dati sono conservati su Supabase, in un data center nell'Unione europea (Irlanda). Come ogni servizio su internet, il fornitore dell'infrastruttura può registrare per motivi tecnici e di sicurezza dati delle richieste, come l'indirizzo IP, nei propri log. Foodlance non salva l'indirizzo IP insieme alle statistiche.</p>
+      <p><strong>Per quanto:</strong> gli eventi con il codice casuale per 90 giorni; le informazioni sull'installazione (sistema, versioni, lingua, primo e ultimo giorno di utilizzo) per 13 mesi dall'ultimo utilizzo. I totali per giorno, che non contengono il codice, sono conservati per 13 mesi.</p>
+      <p><strong>Come cancellarli:</strong> se spegni l'interruttore o usi "Cancella i miei dati", l'app chiede al server di cancellare tutto ciò che è legato al codice di quel telefono. Se il telefono è offline, la richiesta viene ripetuta alla prima connessione.</p>
+
+      <h2>4. Configurazione dell'app</h2>
+      <p>L'app scarica periodicamente dal server l'elenco delle funzioni attive, per esempio se mostrare o no gli annunci. La richiesta non contiene dati tuoi né il codice delle statistiche.</p>
+
+      <h2>5. Annunci pubblicitari (Google AdMob)</h2>
+      <p>Foodlance può mostrare un piccolo banner, indicato come "Pubblicità", in fondo alle schermate "Oggi" e "Andamento". Gli annunci sono forniti da Google AdMob.</p>
+      <ul>
+        <li>Prima di mostrarli, l'app ti chiede il consenso con il modulo di Google, quando la legge lo richiede. Puoi cambiare le tue scelte dalle Impostazioni, alla voce "Preferenze annunci".</li>
+        <li>Foodlance chiede a Google solo annunci non personalizzati, cioè non basati sui tuoi interessi.</li>
+        <li>Per mostrare gli annunci, misurarli e prevenire le frodi, Google tratta dati del dispositivo, come l'indirizzo IP, l'identificativo pubblicitario e informazioni sull'app e sul telefono, come titolare autonomo. Maggiori informazioni: <a href="https://policies.google.com/technologies/partner-sites">come Google utilizza le informazioni dei siti o delle app che utilizzano i suoi servizi</a>.</li>
+        <li>Foodlance non condivide con Google i tuoi pasti, il peso o altri dati salvati nell'app.</li>
+      </ul>
+
+      <h2>6. I tuoi diritti</h2>
+      <p>Hai diritto di accedere ai tuoi dati, rettificarli, cancellarli, limitarne il trattamento, opporti e, dove previsto, riceverli in un formato portabile. Puoi revocare in qualsiasi momento i consensi dati, senza effetti su quanto avvenuto prima.</p>
+      <p>Poiché le statistiche usano solo un codice casuale, il modo più rapido è usare i comandi dell'app: l'interruttore "Statistiche anonime" e "Cancella i miei dati". Per ogni altra richiesta scrivi a <a href="mailto:michele.gobbi@gmail.com">michele.gobbi@gmail.com</a>.</p>
+      <p>Puoi anche presentare reclamo al Garante per la protezione dei dati personali (<a href="https://www.garanteprivacy.it">garanteprivacy.it</a>) o all'autorità del Paese in cui vivi.</p>
+
+      <h2>7. Cosa Foodlance non fa</h2>
+      <ul>
+        <li>Non vende dati e non li usa per profilarti.</li>
+        <li>Non chiede nome, email o numero di telefono per usare l'app.</li>
+        <li>Non fornisce consigli medici: le stime sono indicative e non sostituiscono il parere di un professionista.</li>
+      </ul>
+
+      <h2>8. Modifiche</h2>
+      <p>Se questa informativa cambia, la nuova versione sarà pubblicata su questa pagina con la data di aggiornamento.</p>
+
+      <p><a class="btn btn--secondary" href="./">Torna a Foodlance</a></p>
+    </article>
+  </main>
+
+  <footer class="band--dark footer">
+    <div class="container">
+      <div class="footer__legal">
+        <p>Testi del sito redatti con l'assistenza di un'intelligenza artificiale.</p>
+        <p>© 2026 Foodlance · Apache 2.0 + Commons Clause</p>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

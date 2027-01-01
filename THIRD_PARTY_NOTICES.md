@@ -27,3 +27,20 @@ Entrambi i modelli sono distribuiti con la Apache License 2.0, il cui testo comp
 - **Fonte:** https://fdc.nal.usda.gov
 - **Licenza:** pubblico dominio (CC0 1.0). Fonte: U.S. Department of Agriculture, Agricultural Research Service, FoodData Central.
 - **Uso:** `apps/mobile/src/vision/dishTable.ts` è generato da `apps/mobile/scripts/gen-dish-table.py`. Ogni riga riporta il codice FDC dell'alimento, le kcal per 100 g e la porzione di riferimento usata.
+
+## Librerie e servizi per backend e annunci
+
+Librerie npm aggiunte per il pannello di amministrazione e i banner. Il testo completo delle licenze è nei rispettivi pacchetti.
+
+| Componente | Versione | Licenza | Uso |
+|---|---|---|---|
+| `@supabase/supabase-js` e pacchetti `@supabase/*` collegati | 2.121.0 | MIT | Accesso amministratore e pannello, solo quando si apre la schermata |
+| `tslib` | 2.8.1 | 0BSD | Dipendenza dei pacchetti Supabase |
+| `iceberg-js`, `@supabase/phoenix` | 0.8.x, 0.4.5 | MIT | Dipendenze dei pacchetti Supabase |
+| `react-native-google-mobile-ads` | 17.6.1 | Apache 2.0 | Banner AdMob, solo con il flag `ads_banner` acceso |
+| `@iabtcf/core` | 1.x | Apache 2.0 | Dipendenza di `react-native-google-mobile-ads` (stringhe di consenso IAB TCF) |
+| `use-deep-compare-effect`, `dequal` | 1.x, 2.x | MIT | Dipendenze di `react-native-google-mobile-ads` |
+
+**SDK nativi di Google.** La build scarica il Google Mobile Ads SDK e la User Messaging Platform (UMP) di Google tramite Gradle e CocoaPods. Non sono open source: il loro uso è regolato dai termini di Google AdMob e dai termini dei Google Mobile Ads SDK, da accettare con l'account AdMob.
+
+**Servizi.** Supabase (database e Edge Function, regione UE) per feature flag e statistiche anonime; Google AdMob per i banner; Expo (EAS) per le build. Prima del rilascio vanno verificati i rispettivi accordi sul trattamento dei dati (DPA).

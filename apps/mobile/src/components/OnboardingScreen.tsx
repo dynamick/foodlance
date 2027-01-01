@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BackHandler, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { BackHandler, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { colors, radius } from '../theme';
 
 interface Props {
@@ -81,6 +81,16 @@ export function OnboardingScreen({ onFinish }: Props) {
             <Text style={styles.rowValue}>Sempre attiva</Text>
           </View>
           <Text style={styles.hint}>I pasti registrati restano sul telefono, in un archivio cifrato.</Text>
+          <Text style={styles.hint}>
+            Le statistiche anonime sono facoltative e spente: puoi attivarle dalle Impostazioni.
+          </Text>
+          <Pressable
+            onPress={() => void Linking.openURL('https://dynamick.it/foodlance/privacy.html')}
+            accessibilityRole="link"
+            hitSlop={8}
+          >
+            <Text style={styles.link}>Leggi l’informativa privacy</Text>
+          </Pressable>
         </View>
       </ScrollView>
 
@@ -128,6 +138,7 @@ const styles = StyleSheet.create({
   rowLabel: { color: colors.ink, fontSize: 17, flexShrink: 1 },
   rowValue: { color: colors.muted, fontSize: 15 },
   hint: { color: colors.muted, fontSize: 14, lineHeight: 19, paddingBottom: 12 },
+  link: { color: colors.primary, fontSize: 15, fontWeight: '600', paddingBottom: 12 },
   actions: { marginTop: 'auto', gap: 10, paddingTop: 16 },
   button: { height: 56, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center' },
   primary: { backgroundColor: colors.primary },

@@ -2,6 +2,8 @@
 
 > Documento di architettura v0.1, complementare a `design-app-controllo-porzioni.md`. Le scelte sono raccomandazioni da validare con il team. Le cifre (dimensioni, costi, latenze) sono obiettivi da misurare, non dati.
 
+> **Stato attuale (gennaio 2027).** Questo documento descrive l'architettura di arrivo. La versione oggi nel repository è più semplice: niente account né sincronizzazione, tutti i dati dell'utente restano sul telefono in un database cifrato. Il backend Supabase (UE) serve solo a feature flag, statistiche anonime su consenso e accesso dell'amministratore; gli annunci sono di Google AdMob, spenti di default. Dettagli in [`piano-pannello-admin.md`](piano-pannello-admin.md) e [`rilascio.md`](rilascio.md).
+
 ## 1. Scelte in sintesi
 
 | Area | Scelta raccomandata | Alternativa |

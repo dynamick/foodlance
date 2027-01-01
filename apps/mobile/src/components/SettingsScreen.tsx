@@ -25,6 +25,9 @@ interface Props {
 
 type Open = 'goal' | 'privacy' | null;
 
+/** Full privacy policy on the project site. */
+const PRIVACY_URL = 'https://dynamick.it/foodlance/privacy.html';
+
 function Row({
   label,
   value,
@@ -298,6 +301,16 @@ export function SettingsScreen({ onClose, onEraseData, onOpenGoal, onOpenAdmin }
             Peso, altezza ed età servono solo per l’obiettivo di peso, con il tuo consenso, e restano nello stesso
             archivio cifrato. Togliendo l’obiettivo vengono cancellati.
           </Text>
+          {adsOn ? (
+            <Text style={styles.panelText}>
+              In fondo a “Oggi” e ad “Andamento” può comparire un banner di Google AdMob, dopo il consenso richiesto da
+              Google. Chiediamo solo annunci non personalizzati; Google tratta dati del dispositivo come l’indirizzo IP.
+              A Google non arrivano pasti, peso o altri dati dell’app.
+            </Text>
+          ) : null}
+          <Pressable onPress={() => void Linking.openURL(PRIVACY_URL)} accessibilityRole="link" hitSlop={8}>
+            <Text style={styles.link}>Leggi l’informativa completa</Text>
+          </Pressable>
         </Row>
 
         {adsOn && adChoices ? (
@@ -347,6 +360,7 @@ const styles = StyleSheet.create({
   rowAction: { color: colors.primary, fontWeight: '600' },
   panel: { paddingBottom: 16, gap: 10 },
   panelText: { color: colors.muted, fontSize: 15, lineHeight: 21 },
+  link: { color: colors.primary, fontSize: 15, fontWeight: '600' },
   hint: { color: colors.muted, fontSize: 14, marginTop: -6, marginBottom: 4, paddingBottom: 8 },
   stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 20 },
   stepButton: {

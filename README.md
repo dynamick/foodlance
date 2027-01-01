@@ -4,7 +4,7 @@ _La porzione in equilibrio._
 
 App mobile AI-first per il controllo del peso e delle porzioni: un **decision engine in tempo reale prima del morso**. Si inquadra il piatto, si parla liberamente, e l'app suggerisce quanto mangiarne in base al budget del pasto, con un tono non giudicante.
 
-Design e architettura: [`docs/design-app-controllo-porzioni.md`](docs/design-app-controllo-porzioni.md) · [`docs/architettura-app-controllo-porzioni.md`](docs/architettura-app-controllo-porzioni.md)
+Design e architettura: [`docs/design-app-controllo-porzioni.md`](docs/design-app-controllo-porzioni.md) · [`docs/architettura-app-controllo-porzioni.md`](docs/architettura-app-controllo-porzioni.md) · Rilascio: [`docs/rilascio.md`](docs/rilascio.md) · Informativa: https://dynamick.it/foodlance/privacy.html
 
 ## Struttura
 

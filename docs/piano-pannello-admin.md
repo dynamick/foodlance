@@ -114,10 +114,10 @@ invia eventi minimi     ───────►   Edge Function "ingest"
 - Console AdMob: messaggio GDPR per l'UMP pubblicato per l'app Android (senza, Google risponde "no form(s) configured" e non arriva nessun annuncio); informativa su https://dynamick.it/foodlance/privacy.html. Ancora da fare (tu): bloccare le categorie sensibili (perdita di peso, diete, integratori; valutare cibo e bevande) e pubblicare `app-ads.txt` sul sito.
 - Prima di accendere il flag per tutti: aggiungere gli annunci e i dati raccolti da Google al sito, al pannello "Foto e privacy" e all'informativa (oggi non ne parlano) e le dichiarazioni sui dati per gli store.
 
-### Fase 7 · Rilascio
-- Aggiornamento di README, documento di architettura, sito (sezione privacy) e informativa.
-- Dichiarazioni sui dati negli store (Privacy Nutrition Label, Data safety).
-- Nuova build EAS e prova su telefono.
+### Fase 7 · Rilascio · **documenti fatti** (restano build, revisioni e moduli degli store)
+- Fatto: informativa su https://dynamick.it/foodlance/privacy.html, collegata da sito, primo avvio e Impostazioni; testo sugli annunci nel pannello "Foto e privacy"; sezione Privacy del sito; nota sullo stato attuale nel documento di architettura; `THIRD_PARTY_NOTICES.md` con Supabase, AdMob e SDK di Google.
+- Bozza delle dichiarazioni sui dati per Google Play (Data safety) e App Store, con la checklist di rilascio, in [`rilascio.md`](rilascio.md).
+- Restano: revisione Legal, DPIA, DPA, nutrizionista, categorie bloccate in AdMob, app iOS in AdMob, build `preview` e `production`, moduli degli store.
 
 **Totale indicativo:** 2–3 settimane di lavoro senza i banner, 3–4 con i banner.
 
